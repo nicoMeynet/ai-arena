@@ -4,9 +4,10 @@ Scoring — turns raw judgements, auto-checks and timings into scores.
 Judge-bias correction
 1. Normalization: each judge's scores are rescaled to the panel's overall mean and spread,
    so a harsh judge (always 3-6) and a generous one (always 8-10) count the same.
-2. Reliability weights: each judge is compared with a "truth" signal for every answer it
-   scored — the auto-check result when there is one, otherwise the other judges' consensus.
-   Judges that agree with it get more weight; judges that don't get less (min 0.1).
+2. Reliability weights: each judge is compared with the auto-check result of every answer
+   it scored that has one. Judges that agree with the checks get more weight; judges that don't
+   get less (min 0.1). Agreement with the other judges is NOT used: a panel of weak judges
+   would otherwise down-weight the one strong judge who disagrees with them.
 
 Answer quality = auto_weight × auto-check + (1 − auto_weight) × weighted judge score
                  (judge score only when the question has no valid check).
@@ -222,7 +223,7 @@ def score_run(state):
             for j, jd in (a.get("judgements") or {}).items():
                 jd["adjusted"] = None if jd.get("score") is None else round(norm(j, jd["score"]), 2)
 
-    # ---- 2. judge reliability (agreement with auto-checks, else with the other judges)
+    # ---- 2. judge reliability (agreement with the auto-checks only, never with the other judges)
     pairs = defaultdict(lambda: ([], []))           # judge -> (its scores, truth)
     auto_pairs = defaultdict(lambda: ([], []))
     for q in qs:
@@ -230,11 +231,9 @@ def score_run(state):
             js = {j: jd["adjusted"] for j, jd in (a.get("judgements") or {}).items() if jd.get("adjusted") is not None}
             auto = auto_score(q, a)
             for j, v in js.items():
-                others = [w for k, w in js.items() if k != j]
-                truth = auto if auto is not None else (_mean(others) if others else None)
-                if truth is not None:
+                if auto is not None:
                     pairs[j][0].append(v)
-                    pairs[j][1].append(truth)
+                    pairs[j][1].append(auto)
                 if auto is not None:
                     raw = a["judgements"][j]["score"]
                     auto_pairs[j][0].append(raw)

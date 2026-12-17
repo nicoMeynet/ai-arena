@@ -309,6 +309,8 @@
         <input type="checkbox" id="runCode" checked> Run coding tests <span class="hint">(sandboxed)</span></label>
       <label class="chk" title="Each pair of answers to a question is shown to two other models, in opposite orders, who pick the better one. Gives a rating that separates models much better than scores out of 10.">
         <input type="checkbox" id="pairwise" checked> Head-to-head comparisons</label>
+      <label class="chk" title="Thinking models (qwen3, qwen4, deepseek-r1, gpt-oss…) reason before they answer, which is how they are meant to be used. Answers take longer, and the speed score counts that time. Judging, comparisons and question writing stay direct.">
+        <input type="checkbox" id="thinking" checked> Let thinking models reason</label>
       <label class="field">Reference check
         <select id="refereeSel">
           <option value="local" selected>Other local models</option>
@@ -342,7 +344,7 @@
       <b>Quality</b> = auto-check weight × auto-check score + the rest × judge score (judge score only, when a question has no valid check).
       <b>Final</b> = (1 − speed weight) × quality + speed weight × speed.
       <b>Normalize judges</b> rescales each judge’s scores to the panel’s average and spread, so harsh and generous judges count the same.
-      <b>Weight judges</b> gives more say to judges that agree with the auto-checks (or, when there is none, with the other judges).
+      <b>Weight judges</b> gives more say to judges whose scores agree with the auto-checks (not with the other judges, so a strong judge is not out-voted by weaker ones); judges are weighted equally until there are checks with mixed results.
       Changes apply instantly to the run shown, and to new runs.
     </div>
   </section>
@@ -439,7 +441,7 @@
       <table id="judgesTbl" class="dt"></table>
       <details class="method"><summary>What the columns mean</summary><div>
         <b>Leniency</b>: average raw score the model gave as a judge (panel average <span id="panelMean"></span>).
-        <b>Spread</b>: how much its scores vary. <b>Agreement</b>: correlation (−1 to 1) between its scores and the auto-check results or, where there is none, the other judges’ average.
+        <b>Spread</b>: how much its scores vary. <b>Agreement</b>: correlation (−1 to 1) between its scores and the auto-check results.
         <b>Matches checks</b>: how often it gave ≥ 5 to answers that passed the auto-check and &lt; 5 to those that failed.
         <b>Weight</b>: its say in the judge score (pulled towards 1 while there is little evidence).
         Numbers in small type are the counts the figure is based on.
@@ -652,7 +654,7 @@ $("#startBtn").onclick = async () => {
   if (!activeAreas.size) return alert("Select at least one area");
   const body = { models: selected, areas: areas.filter(a => activeAreas.has(a)),
     rounds: +$("#rounds").value, questions_per_round: +$("#qpr").value,
-    run_code: $("#runCode").checked, pairwise: $("#pairwise").checked,
+    run_code: $("#runCode").checked, pairwise: $("#pairwise").checked, thinking: $("#thinking").checked,
     instruction_tests: +$("#nInstr").value || 0, hallucination_traps: +$("#nTraps").value || 0, referee: $("#refereeSel").value, referee_model: $("#refModelSel").value,
     scoring: currentScoring() };
   const r = await fetch("/api/start", { method: "POST", headers: JSON_HDR, body: JSON.stringify(body) }).then(r => r.json());
@@ -1616,7 +1618,7 @@ function renderQA() {
       }
       return `<div class="answer ${m === fm ? "hl" : ""}">
         <div class="ahead"><b>${esc(m)}</b>
-          <span class="hint">⏱ ${a.metrics.answer_s == null ? "–" : a.metrics.answer_s + " s"}${a.metrics.tok_per_s ? " · " + a.metrics.tok_per_s + " tok/s" : ""}</span>
+          <span class="hint">⏱ ${a.metrics.answer_s == null ? "–" : a.metrics.answer_s + " s"}${a.metrics.tok_per_s ? " · " + a.metrics.tok_per_s + " tok/s" : ""}${a.metrics.thinking_chars ? ` · <span title="reasoned before answering (${a.metrics.thinking_chars} characters of reasoning, not shown)">🧠 reasoned</span>` : ""}</span>
           ${badge}
           <span class="hint">${a.auto_score != null ? "auto " + fmt(a.auto_score) + " · " : ""}${q.builtin ? "graded by code" : "judges " + fmt(a.judge_score)}${a.judge_raw != null && Math.abs(a.judge_raw - a.judge_score) >= 0.05 ? ` <s>${fmt(a.judge_raw)}</s>` : ""} · quality ${fmt(a.quality)} · speed ${fmt(a.speed)}</span>
           <span class="pill" style="background:${scoreColor(a.final)}">${fmt(a.final, 2)}</span></div>

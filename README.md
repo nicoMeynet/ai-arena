@@ -31,7 +31,10 @@ answer time as a criterion, and shown live in a web page.
   models — or by Claude as referee (Opus 5.5, Sonnet 5.5 or Haiku 5.5, via the Anthropic API), which
   can also correct a wrong reference. Local models are the default; Claude is opt-in.
 - **Judge-bias correction**: judges' scores are normalized (harsh vs. generous judges) and weighted by
-  how well each judge agrees with the automatic checks and the other judges.
+  how well each judge agrees with the automatic checks (not with the other judges, so weaker
+  judges cannot out-vote a stronger one).
+- **Thinking models** (qwen3, deepseek-r1, gpt-oss…) can reason before answering (Setup option, on
+  by default); judging, comparisons and question writing stay direct.
 - **Results**: leaderboard, score per model and area (table and chart), judge statistics, and every
   question with its answers, check results and judge reasons. Scoring settings (speed weight,
   auto-check weight, normalization, judge weights) can be changed after a run.

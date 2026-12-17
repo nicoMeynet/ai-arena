@@ -132,9 +132,37 @@ def final_segment(text):
     return lines[-1] if lines else ""
 
 
+def _decimals(x):
+    t = repr(float(x))
+    if "e" in t or "E" in t:
+        return None
+    frac = t.split(".")[1] if "." in t else ""
+    return 0 if frac == "0" else len(frac)
+
+
+def _sig_digits(x):
+    t = repr(abs(float(x)))
+    if "e" in t or "E" in t:
+        return 0
+    digits = t.replace(".", "").lstrip("0")
+    if t.endswith(".0"):
+        digits = digits[:-1].rstrip("0") or digits[:-1]
+    return len(digits)
+
+
 def close(a, b):
-    return math.isclose(a, b, rel_tol=1e-3, abs_tol=1e-6) or \
-        (abs(b) >= 1 and round(a, 2) == round(b, 2))
+    """Equal, or equal once the more precise value is rounded to the precision of the other
+    (9.80665 or 9.8 vs 9.81 -> compared at the shorter one's decimals, if it has 2+ significant
+    digits: 9.8 == round(9.81, 1)). Integers must match exactly."""
+    if math.isclose(a, b, rel_tol=1e-3, abs_tol=1e-6) or (abs(b) >= 1 and round(a, 2) == round(b, 2)):
+        return True
+    da, db = _decimals(a), _decimals(b)
+    if da is None or db is None or da == db:
+        return False
+    short, long_, d = (a, b, da) if da < db else (b, a, db)
+    if d == 0 or _sig_digits(short) < 2:
+        return False
+    return math.isclose(round(long_, d), short, abs_tol=10 ** -(d + 3))
 
 
 def check_number(expected, text):

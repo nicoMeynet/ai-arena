@@ -75,7 +75,7 @@ def list_models():
 THINK_RE = re.compile(r"<think>.*?</think>", re.S | re.I)
 
 
-def chat(model, messages, json_mode=False, temperature=0.3, thinking_model=False, num_predict=None):
+def chat(model, messages, json_mode=False, temperature=0.3, thinking_model=False, num_predict=None, think=False):
     """Call Ollama /api/chat; returns (text, metrics)."""
     payload = {
         "model": model,
@@ -89,7 +89,8 @@ def chat(model, messages, json_mode=False, temperature=0.3, thinking_model=False
     if json_mode:
         payload["format"] = "json"
     if thinking_model:
-        payload["think"] = False  # faster + cleaner output; fairness: everyone answers directly
+        # off by default (faster, cleaner output); on when a thinking model answers and the run allows it
+        payload["think"] = bool(think)
     t0 = time.time()
     try:
         r = http_json("/api/chat", payload)
@@ -114,6 +115,9 @@ def chat(model, messages, json_mode=False, temperature=0.3, thinking_model=False
         "prompt_tokens": r.get("prompt_eval_count", 0),
         "tok_per_s": round(r.get("eval_count", 0) / (r.get("eval_duration", 1) / ns), 1) if r.get("eval_duration") else 0,
     }
+    reasoning = (r.get("message") or {}).get("thinking") or ""
+    if reasoning:
+        metrics["thinking_chars"] = len(reasoning)
     return text, metrics
 
 
@@ -145,10 +149,13 @@ def prompt_questions(areas, n, round_no, previous):
     if previous:
         prev = "\nDo NOT repeat or paraphrase these earlier questions:\n- " + "\n- ".join(previous[-40:])
     return (
-        "You are the question master of an AI benchmark arena. Write %d challenging but fair "
+        "You are the question master of an AI benchmark arena. Write %d HARD but fair "
         "questions to test other AI models. Use exactly these areas, in this order: %s.\n"
-        "Rules: each question must be self-contained, have a clear verifiable answer, and be answerable "
-        "in under ~200 words. Vary difficulty from medium to hard.\n"
+        "Rules: each question must be self-contained, have a single clear verifiable answer, and be answerable "
+        "in under ~200 words. Strong models answer textbook facts and one-step problems easily, so avoid "
+        "them: require several reasoning steps, combine two ideas, include a tempting wrong answer or an "
+        "edge case, and use specific numbers rather than famous constants. Do not ask for well-known "
+        "values (like g, pi or the speed of light) whose expected precision is ambiguous.\n"
         "Answers will be checked automatically where possible, so:\n"
         "- For math, analytics, logic or science questions, prefer questions whose final answer is ONE number: "
         'set "check": "number" and "expected_number" to that number (digits only, e.g. -0.6667 or 42).\n'
@@ -158,7 +165,7 @@ def prompt_questions(areas, n, round_no, previous):
         '- Otherwise set "check": "none".%s\n\n'
         "Reply ONLY with JSON of the form:\n"
         '{"questions": [{"area": "<area>", "question": "<text>", "reference_answer": "<concise correct answer>", '
-        '"difficulty": "medium|hard", "check": "number|code|none", "expected_number": <number or null>, '
+        '"difficulty": "hard|very hard", "check": "number|code|none", "expected_number": <number or null>, '
         '"function_name": "<name or empty>", "reference_solution": "<python code or empty>", "tests": ["assert ..."]}]}'
     ) % (n, ", ".join(area_plan), prev), area_plan
 
@@ -291,6 +298,7 @@ class Arena:
                 "models": models, "areas": areas, "rounds": rounds, "questions_per_round": qpr,
                 "run_code": bool(cfg.get("run_code", True)),
                 "pairwise": pairwise,
+                "thinking": bool(cfg.get("thinking", True)),
                 "instruction_tests": n_instr, "hallucination_traps": n_traps,
                 "verify_refs": bool(cfg.get("verify_refs", True)),
                 # who checks the references: "claude" (Anthropic API), "local" (other arena models) or "off"
@@ -643,9 +651,11 @@ class Arena:
                               current={"phase": "answer", "round": r + 1, "model": m, "qid": q["id"]})
                 try:
                     system = builtin.INSTRUCTION_SYSTEM if q.get("system") == "instructions" else ANSWER_SYSTEM
+                    think = self._thinking(m) and self.state["config"].get("thinking", False)
                     text, met = self._chat("answer", m, [{"role": "system", "content": system},
                                          {"role": "user", "content": q["question"]}],
-                                     temperature=0.3, thinking_model=self._thinking(m), num_predict=1500)
+                                     temperature=0.3, thinking_model=self._thinking(m),
+                                     num_predict=12000 if think else 1500, think=think)
                 except Exception as e:
                     text, met = "(error: %s)" % e, {"answer_s": None, "wall_s": None, "tokens": 0, "tok_per_s": 0, "load_s": 0}
                 with self.lock:
