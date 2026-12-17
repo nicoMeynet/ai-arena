@@ -307,4 +307,7 @@ def run_check(check, text):
         return check_number(check["expected"], text)
     if check["type"] == "code":
         return check_code(check, text)
+    if check["type"] in ("instructions", "trap"):
+        import builtin                         # built-in tests (instruction following, hallucination traps)
+        return (builtin.check_instructions if check["type"] == "instructions" else builtin.check_trap)(check, text)
     return None

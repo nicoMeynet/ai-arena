@@ -18,6 +18,15 @@ answer time as a criterion, and shown live in a web page.
 - **Automatic answer checks** that don't depend on LLM judges:
   - numeric answers are compared with the expected value (fractions, %, LaTeX, π, √ understood);
   - coding answers run against unit tests in a macOS sandbox (no network, no file writes, time-limited).
+- **Built-in tests**, generated and graded by code, answered by every model each round:
+  - *instruction following*: a short text with 2–3 rules a program can verify (word limits, bullet
+    counts, required words, no commas, upper/lower case, JSON, fixed start or ending…);
+  - *hallucination traps*: questions about invented books, countries, scientists, elements… where
+    the right answer is to say they don't exist. About one in four is a real control question, to
+    catch models that refuse everything.
+- **Head-to-head comparisons**: each pair of answers is shown to two other models, in opposite
+  orders, who pick the better one. A Bradley–Terry (Elo-style) rating with 95% intervals and
+  possible-rank ranges separates models whose scores out of 10 are close.
 - **Reference check**: before answering starts, each check's reference answer is verified by other
   models — or by Claude as referee (Opus 5.5, Sonnet 5.5 or Haiku 5.5, via the Anthropic API), which
   can also correct a wrong reference. Local models are the default; Claude is opt-in.
@@ -69,7 +78,8 @@ fails, the arena falls back to the local models.
 |---|---|
 | `arena.py` | Arena engine (rounds, Ollama calls, timing) and the local web server |
 | `checks.py` | Automatic answer checks: number parsing and sandboxed code tests |
-| `scoring.py` | Scores, judge normalization and reliability weights |
+| `builtin.py` | Built-in instruction-following tests and hallucination traps |
+| `scoring.py` | Scores, judge normalization and reliability weights, head-to-head rating |
 | `referee.py` | Claude as referee for reference answers |
 | `resources.py` | CPU, GPU, memory and loaded-model readings |
 | `library.py` | Ollama library catalog and model downloads |

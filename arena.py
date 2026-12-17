@@ -24,7 +24,9 @@ import urllib.error
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import builtin
 import checks
+import random
 import library
 import resources
 from referee import REFEREE, MODEL as REFEREE_MODEL, MODELS as REFEREE_MODELS, model_or_default
@@ -275,8 +277,11 @@ class Arena:
         qpr = max(1, int(cfg.get("questions_per_round", 3)))
         n = len(models)
         pairwise = bool(cfg.get("pairwise", True))
+        n_instr = max(0, min(5, int(cfg.get("instruction_tests", 1) or 0)))
+        n_traps = max(0, min(5, int(cfg.get("hallucination_traps", 1) or 0)))
         # total calls per round: 1 generation + per question: answers, judgements, head-to-head comparisons
-        total = rounds * (1 + qpr * calls_per_question(n, pairwise))
+        # + built-in tests, answered by every model and graded by code only
+        total = rounds * (1 + qpr * calls_per_question(n, pairwise) + (n_instr + n_traps) * n)
         all_models = {m["name"]: m for m in list_models()}
         self.stop_flag = False
         self.state = {
@@ -286,6 +291,7 @@ class Arena:
                 "models": models, "areas": areas, "rounds": rounds, "questions_per_round": qpr,
                 "run_code": bool(cfg.get("run_code", True)),
                 "pairwise": pairwise,
+                "instruction_tests": n_instr, "hallucination_traps": n_traps,
                 "verify_refs": bool(cfg.get("verify_refs", True)),
                 # who checks the references: "claude" (Anthropic API), "local" (other arena models) or "off"
                 "referee": (cfg.get("referee") if cfg.get("referee") in ("claude", "local", "off")
@@ -609,24 +615,35 @@ class Arena:
                 if chk.get("valid") and chk["type"] == "code":
                     desc += " with %d tests" % len(chk["tests"])
             self.log("  %s [%s] %s  — %s" % (qid, area, text[:80], desc))
+        # built-in tests: generated and graded by code (same questions for the same run id and round)
+        cfg = self.state["config"]
+        rnd = random.Random("%s-%d" % (self.state["id"], r))
+        for i, raw in enumerate(builtin.make_builtin(rnd, cfg.get("instruction_tests", 0), cfg.get("hallucination_traps", 0))):
+            item = dict(raw, id="R%dB%d" % (r + 1, i + 1), round=r + 1, author=builtin.AUTHOR, difficulty="",
+                        answers={}, builtin=True)
+            round_qs.append(item)
+            self.log("  %s [%s] built-in test — %s" % (item["id"], item["area"], item["question"].splitlines()[0][:80]))
         with self.lock:
             self.state["questions"].extend(round_qs)
 
         # ---- 1b. verify the references of auto-checks with other models
         if self.state["config"].get("referee", "local") != "off":
             for q in round_qs:
-                if (q.get("check") or {}).get("valid"):
+                if (q.get("check") or {}).get("valid") and not q.get("builtin"):
                     self._verify(q, r, master, models)
             self._compute()
 
         # ---- 2. answers (loop per model so each model is loaded only once)
-        for m in contestants:
+        for m in models:
             for q in round_qs:
+                if m == master and not q.get("builtin"):
+                    continue
                 self._check()
                 self.set_step("Round %d: %s answers %s" % (r + 1, m, q["id"]),
                               current={"phase": "answer", "round": r + 1, "model": m, "qid": q["id"]})
                 try:
-                    text, met = self._chat("answer", m, [{"role": "system", "content": ANSWER_SYSTEM},
+                    system = builtin.INSTRUCTION_SYSTEM if q.get("system") == "instructions" else ANSWER_SYSTEM
+                    text, met = self._chat("answer", m, [{"role": "system", "content": system},
                                          {"role": "user", "content": q["question"]}],
                                      temperature=0.3, thinking_model=self._thinking(m), num_predict=1500)
                 except Exception as e:
@@ -658,6 +675,8 @@ class Arena:
         # ---- 3. judging (each model judges everyone else's answers)
         for judge in models:
             for q in round_qs:
+                if q.get("builtin"):            # graded by code only
+                    continue
                 for ans_model, ans in q["answers"].items():
                     if ans_model == judge:
                         continue
@@ -698,6 +717,8 @@ class Arena:
     def _compare_round(self, r, models, round_qs):
         load = {m: 0 for m in models}                  # spread the comparisons over the judges
         for q in round_qs:
+            if q.get("builtin"):
+                continue
             q.setdefault("comparisons", [])
             names = sorted(q["answers"])
             pairs = [(a, b) for i, a in enumerate(names) for b in names[i + 1:]]
