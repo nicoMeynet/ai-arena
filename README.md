@@ -7,9 +7,14 @@ answer time as a criterion, and shown live in a web page.
 
 ## Features
 
-- **Setup page**: pick the models, areas, number of rounds and questions per round.
-- **Live execution diagram**: one lane per round (questions → answers → judging), with the call in
-  progress, elapsed time and estimated time left.
+- **Setup page**: pick the models, areas, number of rounds and questions per round. Optionally browse
+  the Ollama library and download models (sizes that won't fit in memory are hidden).
+- **Live network view**: the models as nodes, with animated links for every question, answer,
+  reference check and judgement. Line width shows how many interactions, brightness how many tokens
+  each one took. The model at work, the question master and the models loaded in memory are marked.
+  Finished runs can be replayed. A lanes view (questions → answers → judging per round) is also available.
+- **Resource telemetry** (macOS): CPU, GPU, memory and memory pressure, models in memory, tokens,
+  model load times, and a per-model efficiency table (GPU use, CPU cores, memory, tokens/s, tokens/s per GB).
 - **Automatic answer checks** that don't depend on LLM judges:
   - numeric answers are compared with the expected value (fractions, %, LaTeX, π, √ understood);
   - coding answers run against unit tests in a macOS sandbox (no network, no file writes, time-limited).
@@ -40,6 +45,8 @@ python3 -m venv .venv
 
 Then open http://localhost:8765.
 
+The server only listens on `127.0.0.1` and refuses requests from other sites or host names.
+
 Environment variables: `OLLAMA_HOST` (default `http://localhost:11434`), `ARENA_PORT` (default `8765`).
 
 ### Claude referee (optional)
@@ -64,6 +71,8 @@ fails, the arena falls back to the local models.
 | `checks.py` | Automatic answer checks: number parsing and sandboxed code tests |
 | `scoring.py` | Scores, judge normalization and reliability weights |
 | `referee.py` | Claude as referee for reference answers |
+| `resources.py` | CPU, GPU, memory and loaded-model readings |
+| `library.py` | Ollama library catalog and model downloads |
 | `index.html` | The web page (setup, live diagram, results) |
 
 ## License

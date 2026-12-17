@@ -157,6 +157,45 @@
          padding: 8px 10px; font-size: 12.5px; box-shadow: 0 4px 16px rgba(0,0,0,.15); white-space: nowrap; z-index: 5; }
   .tip b { font-size: 14px; }
   .tip .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+
+  /* ---- network view: deliberately dark "control room" canvas in both themes */
+  .viewbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 12px 0 8px; flex-wrap: wrap; }
+  #net { position: relative; border-radius: 10px; overflow: hidden; background: #04060c; border: 1px solid #1b2440; }
+  #net canvas { display: block; width: 100%; cursor: crosshair; }
+  .nettip { position: absolute; pointer-events: none; background: rgba(8,12,24,.94); border: 1px solid #2a3a66; color: #dfe7ff;
+            border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.5; white-space: nowrap;
+            box-shadow: 0 0 18px rgba(74,163,255,.25); z-index: 3; }
+  .nettip b { color: #fff; font-size: 13px; }
+  .nettip .k { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  .nettip .m { color: #8a9bc4; }
+  #libList { max-height: 420px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; margin-top: 6px; }
+  .lib { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  .lib:last-child { border-bottom: 0; }
+  .lib .ln { font-weight: 600; }
+  .lib .ld { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .lib .lc { color: var(--muted); font-size: 11.5px; white-space: nowrap; text-align: right; }
+  .lib .sz { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+  .lib .sz button { padding: 3px 9px; font-size: 12px; border-radius: 999px; }
+  .lib .sz button.inst { color: var(--good); border-color: color-mix(in srgb, var(--good) 50%, var(--line)); cursor: default; }
+  .lib .sz button.big { color: var(--muted); border-style: dashed; }
+  .lib .pg { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+  .lib .pg .progress { margin: 4px 0 0; }
+
+  #telemetry { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 8px; }
+  #telemetry .tc { background: #070b17; border: 1px solid #1b2440; border-radius: 8px; padding: 8px 10px; color: #c9d5f2; min-width: 0; }
+  #telemetry .tc.wide { grid-column: 1 / -1; }
+  #telemetry .tl { font: 600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; color: #7f90b8; text-transform: uppercase; }
+  #telemetry .tv { font: 700 20px ui-monospace, SFMono-Regular, Menlo, monospace; color: #e6eeff; margin: 2px 0; font-variant-numeric: tabular-nums; }
+  #telemetry .tv small { font-size: 12px; color: #8a9bc4; font-weight: 500; }
+  #telemetry .ts { font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; color: #8a9bc4; }
+  #telemetry svg { display: block; width: 100%; height: 26px; margin-top: 4px; }
+  #telemetry .lm { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(80px, 2fr) auto; gap: 4px 10px; align-items: center;
+                   font: 11.5px ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 6px; }
+  #telemetry .lm .nm { color: #e6eeff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #telemetry .lm .gb { position: relative; height: 8px; background: #121a30; border-radius: 4px; overflow: hidden; }
+  #telemetry .lm .gb i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: linear-gradient(90deg, #00a888, #2ff0c8); }
+  #telemetry .lm .ex { color: #8a9bc4; white-space: nowrap; }
+  #telemetry .efft th, #telemetry .efft td { white-space: nowrap; padding: 4px 6px; border-bottom: 1px solid #141c33; }
 </style>
 </head>
 <body>
@@ -170,6 +209,18 @@
     <h2>Setup</h2>
     <div class="hint" style="margin-bottom:8px">Pick the contestants (at least 2). Each round, the next model in the list becomes the question master.</div>
     <div class="models" id="models"><div class="empty">Loading models…</div></div>
+    <div style="margin:-4px 0 14px">
+      <label class="hint" style="display:inline-flex;gap:6px;align-items:center;cursor:pointer">
+        <input type="checkbox" id="showLib"> Show models available to download from the Ollama library</label>
+      <div id="lib" hidden>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0">
+          <input type="text" id="libSearch" placeholder="Search (name, description, vision, tools…)" style="flex:1;min-width:200px">
+          <label class="hint" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="libFits" checked> Only sizes that fit in memory</label>
+        </div>
+        <div class="hint" id="libStatus"></div>
+        <div id="libList"></div>
+      </div>
+    </div>
     <div style="margin-bottom:14px">
       <div class="hint" style="margin-bottom:6px">Areas</div>
       <div class="chips" id="areas"></div>
@@ -222,6 +273,20 @@
     <div id="step" class="hint"></div>
     <div class="progress"><div id="bar" style="width:0%"></div></div>
     <div class="timing" id="timing"></div>
+    <div class="viewbar">
+      <div class="seg" id="progView">
+        <button data-v="net">Network</button>
+        <button data-v="lanes">Lanes</button>
+      </div>
+      <button id="netReplay" hidden>▶ Replay</button>
+    </div>
+    <div id="net"><canvas role="img" aria-label="Live network of the models and the interactions between them"></canvas><div class="nettip" hidden></div></div>
+    <div id="telemetry" aria-live="off"></div>
+    <div class="hint" id="netHint" style="margin-top:6px">Each node is a model (size = model size, number inside = interactions it took part in).
+      Arrows point from the model doing the work to the model whose work it concerns: questions go from the question master to the contestants,
+      answers back to the question master, judgements to the model judged. Line width = number of interactions; brightness = tokens per interaction (complexity).
+      Hover a node or a link for details.</div>
+    <div id="lanesView" hidden>
     <div class="flow-legend">
       <span><span class="cell" style="min-width:18px;height:14px"></span>waiting</span>
       <span><span class="cell run" style="min-width:18px;height:14px"></span>running now</span>
@@ -231,6 +296,7 @@
       <span>Click a finished cell to open that question below.</span>
     </div>
     <div id="flow"></div>
+    </div>
     <details style="margin-top:6px"><summary class="hint" style="cursor:pointer">Call log</summary>
       <div class="log" id="log" style="margin-top:6px"></div></details>
   </section>
@@ -291,6 +357,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let MODELS = [], selected = [], areas = [], activeAreas = new Set();
 let state = null, running = false, viewingRun = "", pollTimer = null;
+const JSON_HDR = { "Content-Type": "application/json" };   // the server refuses POSTs without it
 const openQ = new Set();
 
 function scoreColor(v) {
@@ -407,7 +474,7 @@ function onScoringChange() {
   clearTimeout(rescoreTimer);
   if (!state) return;
   rescoreTimer = setTimeout(async () => {
-    const r = await fetch("/api/rescore", { method: "POST", body: JSON.stringify({ run: viewingRun, scoring: currentScoring() }) }).then(r => r.json());
+    const r = await fetch("/api/rescore", { method: "POST", headers: JSON_HDR, body: JSON.stringify({ run: viewingRun, scoring: currentScoring() }) }).then(r => r.json());
     if (r.error) return alert(r.error);
     state = r.state; renderChart.last = null; render();
   }, 250);
@@ -461,12 +528,12 @@ $("#startBtn").onclick = async () => {
     rounds: +$("#rounds").value, questions_per_round: +$("#qpr").value,
     run_code: $("#runCode").checked, referee: $("#refereeSel").value, referee_model: $("#refModelSel").value,
     scoring: currentScoring() };
-  const r = await fetch("/api/start", { method: "POST", body: JSON.stringify(body) }).then(r => r.json());
+  const r = await fetch("/api/start", { method: "POST", headers: JSON_HDR, body: JSON.stringify(body) }).then(r => r.json());
   if (r.error) return alert(r.error);
   viewingRun = ""; $("#runs").value = ""; openQ.clear();
   poll();
 };
-$("#stopBtn").onclick = () => fetch("/api/stop", { method: "POST", body: "{}" });
+$("#stopBtn").onclick = () => fetch("/api/stop", { method: "POST", headers: JSON_HDR, body: "{}" });
 
 async function loadRuns() {
   const r = await fetch("/api/runs").then(r => r.json());
@@ -497,6 +564,102 @@ async function poll() {
   pollTimer = setTimeout(poll, running ? 1500 : 5000);
 }
 
+
+// ---------------------------------------------------------------- Ollama library: models available to download
+let LIB = null, libPollTimer = null, libRamGb = null;
+const libKey = (fam, size) => size ? `${fam}:${size}` : fam;
+// rough download/memory size at the usual 4-bit quantization: ~0.6 GB per billion parameters
+function estGb(size) {
+  const m = /^(?:(\d+)x)?(\d+(?:\.\d+)?)([bm])$/i.exec(size || "");
+  if (!m) return null;
+  const b = (m[1] ? +m[1] : 1) * +m[2] / (m[3].toLowerCase() === "m" ? 1000 : 1);
+  return Math.max(0.1, b * 0.6);
+}
+function installedTags(fam) {
+  return MODELS.map(m => m.name).filter(n => n.split(":")[0] === fam).map(n => n.split(":")[1] || "latest");
+}
+async function loadLibrary(refresh) {
+  $("#libStatus").textContent = "Reading the Ollama library…";
+  try {
+    const [lib, res] = await Promise.all([fetch("/api/library" + (refresh ? "?refresh" : "")).then(r => r.json()),
+                                          fetch("/api/resources").then(r => r.json()).catch(() => ({}))]);
+    LIB = lib;
+    libRamGb = res.mem ? res.mem.total_gb : null;
+  } catch (e) { LIB = { models: [], error: String(e) }; }
+  renderLibrary();
+}
+function renderLibrary() {
+  if (!LIB) return;
+  const q = $("#libSearch").value.trim().toLowerCase(), fits = $("#libFits").checked;
+  const pulls = renderLibrary.pulls || {};
+  const rows = LIB.models.filter(m => {
+    if (m.capabilities.includes("embedding")) return false;            // can't chat: no use in the arena
+    if (m.capabilities.includes("cloud") && !m.sizes.length) return false; // runs on ollama.com, not here
+    if (!q) return true;
+    return (m.name + " " + m.description + " " + m.capabilities.join(" ")).toLowerCase().includes(q);
+  });
+  const shown = [];
+  for (const m of rows) {
+    const inst = installedTags(m.name);
+    const sizes = (m.sizes.length ? m.sizes : [""]).map(sz => {
+      const gb = estGb(sz), big = libRamGb && gb && gb > libRamGb * 0.75;
+      const key = libKey(m.name, sz), done = inst.some(t => sz ? t === sz || t.startsWith(sz + "-") : true) && inst.length;
+      return { sz, gb, big, key, done };
+    }).filter(x => !fits || !x.big || x.done);
+    if (!sizes.length) continue;
+    const prog = sizes.map(x => pulls[x.key] && [x.key, pulls[x.key]]).filter(Boolean);
+    shown.push(`<div class="lib">
+      <div><span class="ln">${esc(m.name)}</span> ${m.capabilities.filter(c => c !== "cloud").map(c => `<span class="badge">${esc(c)}</span>`).join(" ")}
+        <div class="ld" title="${esc(m.description)}">${esc(m.description)}</div></div>
+      <div class="lc">${m.pulls ? esc(m.pulls) + " pulls" : ""}${m.updated ? `<br>updated ${esc(m.updated)}` : ""}</div>
+      <div class="sz">${sizes.map(x => x.done
+        ? `<button class="inst" disabled title="Already installed">✓ ${esc(x.sz || "latest")}</button>`
+        : `<button data-pull="${esc(x.key)}" data-gb="${x.gb || ""}" class="${x.big ? "big" : ""}"
+             title="${x.big ? "Probably too large for this machine's memory" : "Download into Ollama"}">⤓ ${esc(x.sz || "latest")}${x.gb ? ` · ~${x.gb < 10 ? x.gb.toFixed(1) : Math.round(x.gb)} GB` : ""}</button>`).join("")}</div>
+      ${prog.map(([k, st]) => {
+        const pct = st.total ? 100 * st.completed / st.total : 0;
+        const label = st.error ? `<span style="color:var(--bad)">${esc(k)}: ${esc(st.error)}</span>`
+          : st.done ? `<span style="color:var(--good)">${esc(k)} downloaded</span>`
+          : `${esc(k)}: ${esc(st.status)}${st.total ? ` · ${(st.completed / 1e9).toFixed(1)} / ${(st.total / 1e9).toFixed(1)} GB (${pct.toFixed(0)}%)` : ""}`;
+        return `<div class="pg">${label}${!st.done && st.total ? `<div class="progress"><div style="width:${pct.toFixed(1)}%"></div></div>` : ""}</div>`;
+      }).join("")}
+    </div>`);
+  }
+  $("#libStatus").innerHTML = (LIB.error ? `<span style="color:var(--warn)">${esc(LIB.error)}</span> ` : "")
+    + `${shown.length} model families${libRamGb ? ` · sizes are estimates for 4-bit models; this machine has ${libRamGb} GB of memory` : ""}
+       · <a href="#" id="libRefresh">refresh</a>`;
+  $("#libList").innerHTML = shown.join("") || `<div class="empty">No model matches.</div>`;
+  $("#libRefresh").onclick = e => { e.preventDefault(); loadLibrary(true); };
+  document.querySelectorAll("#libList button[data-pull]").forEach(b => b.onclick = async () => {
+    const name = b.dataset.pull, gb = b.dataset.gb;
+    if (!confirm(`Download ${name}${gb ? ` (about ${(+gb).toFixed(1)} GB)` : ""} into Ollama?`)) return;
+    const r = await fetch("/api/pull", { method: "POST", headers: JSON_HDR, body: JSON.stringify({ name }) }).then(r => r.json());
+    if (r.error) { alert(r.error); return; }
+    pollPulls();
+  });
+}
+async function pollPulls() {
+  clearTimeout(libPollTimer);
+  let pulls = {};
+  try { pulls = await fetch("/api/pulls").then(r => r.json()); } catch (e) { /* retry below */ }
+  const before = renderLibrary.pulls || {};
+  renderLibrary.pulls = pulls;
+  // a download just finished: refresh the installed list so the new model can be picked
+  if (Object.entries(pulls).some(([k, st]) => st.done && !st.error && !(before[k] && before[k].done))) {
+    const r = await fetch("/api/models").then(r => r.json()).catch(() => ({}));
+    if (r.models) { MODELS = r.models; renderModels(); estimate(); }
+  }
+  renderLibrary();
+  if (Object.values(pulls).some(st => !st.done)) libPollTimer = setTimeout(pollPulls, 1000);
+}
+$("#showLib").onchange = () => {
+  $("#lib").hidden = !$("#showLib").checked;
+  if ($("#showLib").checked && !LIB) loadLibrary(false);
+};
+$("#libSearch").oninput = () => renderLibrary();
+$("#libFits").onchange = () => renderLibrary();
+pollPulls();     // show downloads already in progress after a reload
+
 // ---------------------------------------------------------------- render
 function render() {
   if (!state) return;
@@ -508,9 +671,491 @@ function render() {
   $("#step").textContent = state.step || (state.error ? "Error: " + state.error : `Started ${state.started}${state.finished ? " · finished " + state.finished : ""}`);
   const log = $("#log"); const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 5;
   log.textContent = state.log.join("\n"); if (atBottom) log.scrollTop = log.scrollHeight;
-  syncScoringUI(); renderTiming(); renderFlow();
+  syncScoringUI(); renderTiming(); renderFlow(); netUpdate(); renderTelemetry();
   renderBoard(); renderHeat(); renderChart(); renderQA();
 }
+
+
+// ---------------------------------------------------------------- network view (live map of the models and their interactions)
+const NET_KINDS = {
+  question: { label: "Questions", color: "#d28e05", glow: "#ffbf3c" },
+  verify:   { label: "Reference checks", color: "#00a888", glow: "#2ff0c8" },
+  answer:   { label: "Answers", color: "#338ced", glow: "#6cb8ff" },
+  judge:    { label: "Judgements", color: "#e24d8b", glow: "#ff7ab5" },
+};
+const NET_PHASE_KIND = { questions: "question", verify: "verify", answer: "answer", judge: "judge", check: "answer" };
+const NET_VERB = { questions: "writing questions", verify: "verifying", answer: "answering", judge: "judging", check: "tests" };
+const NET_REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace", SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+const fmtTok = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + "k" : String(Math.round(n || 0));
+let progView = localStorage.getItem("arenaProgView") || "net";
+const net = { runId: null, seen: new Set(), events: [], agg: null, particles: [], heat: {}, pos: {},
+              loop: false, last: 0, replay: null, hover: null, spawnAcc: 0 };
+
+// Every interaction of the run, in run order, from the saved state (works for old runs too).
+function netEvents(st) {
+  const ev = [], models = st.config.models, ri = st.rounds_info || {}, byRound = {};
+  for (const q of st.questions || []) (byRound[q.round] = byRound[q.round] || []).push(q);
+  for (const r of Object.keys(byRound).map(Number).sort((a, b) => a - b)) {
+    const qs = byRound[r], master = qs[0].author, contestants = models.filter(m => m !== master);
+    const gen = (ri[r] || {}).gen, genTok = gen ? gen.tokens + gen.prompt_tokens : 0, per = qs.length * contestants.length;
+    for (const q of qs) for (const c of contestants)
+      ev.push({ key: `q|${q.id}|${c}`, kind: "question", src: master, dst: c, tok: per ? genTok / per : 0, qid: q.id });
+    for (const q of qs) for (const v of ((q.check || {}).verification || []))
+      ev.push({ key: `v|${q.id}|${v.model}`, kind: "verify", src: v.referee ? "Claude" : v.model, dst: master, tok: v.tokens || 0, sec: v.seconds, qid: q.id });
+    for (const m of contestants) for (const q of qs) {
+      const a = q.answers[m]; if (!a) continue;
+      const mt = a.metrics || {};
+      ev.push({ key: `a|${q.id}|${m}`, kind: "answer", src: m, dst: master, tok: (mt.tokens || 0) + (mt.prompt_tokens || 0), sec: mt.answer_s, qid: q.id });
+    }
+    for (const j of models) for (const q of qs) for (const [am, a] of Object.entries(q.answers)) {
+      const g = (a.judgements || {})[j]; if (!g) continue;
+      ev.push({ key: `j|${q.id}|${am}|${j}`, kind: "judge", src: j, dst: am, tok: g.tokens || 0, sec: g.seconds, qid: q.id });
+    }
+  }
+  return ev;
+}
+
+function netAggregate(events) {
+  const edges = new Map(), nodes = new Map();
+  const node = m => { if (!nodes.has(m)) nodes.set(m, { out: 0, in: 0, tokOut: 0, tokIn: 0, kOut: {}, kIn: {} }); return nodes.get(m); };
+  for (const e of events) {
+    const key = e.src + "→" + e.dst;
+    if (!edges.has(key)) edges.set(key, { src: e.src, dst: e.dst, n: 0, tok: 0, sec: 0, secN: 0, kinds: {} });
+    const ed = edges.get(key);
+    ed.n++; ed.tok += e.tok || 0; ed.kinds[e.kind] = (ed.kinds[e.kind] || 0) + 1;
+    if (e.sec != null) { ed.sec += e.sec; ed.secN++; }
+    const s = node(e.src), d = node(e.dst);
+    s.out++; s.tokOut += e.tok || 0; s.kOut[e.kind] = (s.kOut[e.kind] || 0) + 1;
+    d.in++; d.tokIn += e.tok || 0; d.kIn[e.kind] = (d.kIn[e.kind] || 0) + 1;
+  }
+  return { edges, nodes };
+}
+
+function netLayout() {
+  const box = $("#net"), cv = box.querySelector("canvas");
+  const W = box.clientWidth || 600, H = Math.round(Math.min(620, Math.max(470, W * 0.66))), dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + "px";
+  }
+  const top = 122, bottom = 92;            // HUD + labels above the top node / node labels + legend below
+  Object.assign(net, { W, H, dpr, cx: W / 2, cy: (top + H - bottom) / 2, rx: Math.max(120, W * 0.36), ry: Math.max(90, (H - bottom - top) / 2) });
+  const models = state.config.models, n = models.length;
+  const size = m => ((state.model_info || {})[m] || {}).size_gb || 4, maxS = Math.max(1, ...models.map(size));
+  net.pos = {};
+  models.forEach((m, i) => {
+    const a = -Math.PI / 2 + 2 * Math.PI * i / n;
+    net.pos[m] = { x: net.cx + net.rx * Math.cos(a), y: net.cy + net.ry * Math.sin(a), r: 13 + 11 * Math.sqrt(size(m) / maxS) };
+  });
+  if (state.config.referee === "claude" || net.events.some(e => e.src === "Claude"))
+    net.pos.Claude = { x: W - 80, y: 58, r: 16 };
+}
+
+// curved link from a to b; a→b and b→a bend to opposite sides so both directions stay visible
+function netCurve(a, b) {
+  const p = net.pos[a], q = net.pos[b];
+  if (!p || !q || a === b) return null;
+  const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, off = Math.min(60, d * 0.16);
+  return { p0: { x: p.x + ux * p.r, y: p.y + uy * p.r }, c: { x: (p.x + q.x) / 2 - uy * off, y: (p.y + q.y) / 2 + ux * off },
+           p1: { x: q.x - ux * (q.r + 2), y: q.y - uy * (q.r + 2) } };
+}
+const bez = (k, t) => { const u = 1 - t; return { x: u * u * k.p0.x + 2 * u * t * k.c.x + t * t * k.p1.x, y: u * u * k.p0.y + 2 * u * t * k.c.y + t * t * k.p1.y }; };
+
+function netSpawn(e, delay = 0) {
+  if (NET_REDUCED) return;
+  const n = 1 + Math.min(4, Math.round((e.tok || 0) / 600));     // bigger exchanges send more pulses
+  for (let i = 0; i < n; i++)
+    net.particles.push({ src: e.src, dst: e.dst, kind: e.kind, t: -delay - i * 0.06, v: 0.55 + Math.random() * 0.25, s: 1.8 + Math.min(2.2, (e.tok || 0) / 900) });
+  if (net.particles.length > 600) net.particles.splice(0, net.particles.length - 600);
+}
+const netHeat = e => { net.heat[e.src] = Math.min(1, (net.heat[e.src] || 0) + 0.5); net.heat[e.dst] = Math.min(1, (net.heat[e.dst] || 0) + 0.25); };
+
+function netUpdate() {
+  if (!state || !state.config) return;
+  const evs = netEvents(state);
+  if (state.id !== net.runId) {          // another run: show it as it is, no burst of old interactions
+    Object.assign(net, { runId: state.id, seen: new Set(evs.map(e => e.key)), particles: [], heat: {}, replay: null });
+  } else if (!net.replay) {
+    let k = 0;
+    for (const e of evs) if (!net.seen.has(e.key)) { net.seen.add(e.key); netSpawn(e, (k++ % 12) * 0.08); netHeat(e); }
+  }
+  net.events = evs;
+  if (!net.replay) net.agg = netAggregate(evs);
+  const rb = $("#netReplay");
+  rb.hidden = progView !== "net" || state.status === "running" || !evs.length;
+  rb.textContent = net.replay ? "■ Stop replay" : "▶ Replay";
+  netStart();
+}
+
+const netVisible = () => progView === "net" && !$("#progressPanel").hidden && !document.hidden;
+function netStart() {
+  if (net.loop || !netVisible() || !state) return;
+  net.loop = true; net.last = performance.now();
+  requestAnimationFrame(netFrame);
+}
+function netFrame(now) {
+  if (!netVisible()) { net.loop = false; return; }
+  const dt = Math.min(0.05, (now - net.last) / 1000); net.last = now;
+  netTick(dt);
+  netDraw(now / 1000);
+  const busy = state.status === "running" || net.particles.length || net.replay || Object.values(net.heat).some(h => h > 0.02);
+  if (!busy) { net.loop = false; return; }       // idle: stop animating until something changes
+  requestAnimationFrame(netFrame);
+}
+
+function netCurrentLinks() {
+  const c = state.current;
+  if (!c || state.status !== "running" || net.replay) return [];
+  const kind = NET_PHASE_KIND[c.phase], q = (state.questions || []).find(x => x.id === c.qid);
+  const master = q ? q.author : ((state.rounds_info || {})[c.round] || {}).master;
+  if (c.phase === "questions") return state.config.models.filter(m => m !== c.model).map(m => ({ src: c.model, dst: m, kind }));
+  if (c.phase === "judge") return [{ src: c.model, dst: c.target, kind }];
+  if (c.phase === "check") return [];
+  return [{ src: c.model, dst: master, kind }];
+}
+
+function netTick(dt) {
+  for (const p of net.particles) p.t += dt * p.v;
+  net.particles = net.particles.filter(p => {
+    if (p.t < 1) return true;
+    net.heat[p.dst] = Math.min(1, (net.heat[p.dst] || 0) + 0.12);
+    return false;
+  });
+  for (const k in net.heat) net.heat[k] *= Math.exp(-dt * 1.6);
+  const live = netCurrentLinks();                // the call in flight streams pulses continuously
+  net.spawnAcc += dt;
+  if (live.length && net.spawnAcc > 0.11 && !NET_REDUCED) {
+    net.spawnAcc = 0;
+    for (const l of live) if (l.dst && Math.random() < (live.length > 2 ? 0.35 : 1))
+      net.particles.push({ src: l.src, dst: l.dst, kind: l.kind, t: 0, v: 0.7, s: 1.6 });
+  }
+  const R = net.replay;
+  if (R) {
+    R.pos += dt * R.rate;
+    while (R.i < R.events.length && R.i < R.pos) { const e = R.events[R.i++]; netSpawn(e); netHeat(e); }
+    net.agg = netAggregate(R.events.slice(0, R.i));
+    if (R.i >= R.events.length && !net.particles.length) {
+      net.replay = null; net.agg = netAggregate(net.events); $("#netReplay").textContent = "▶ Replay";
+    }
+  }
+}
+
+function netDraw(t) {
+  netLayout();
+  const ctx = $("#net canvas").getContext("2d"), { W, H } = net;
+  ctx.setTransform(net.dpr, 0, 0, net.dpr, 0, 0);
+  // background: deep-space gradient, dot grid, orbit rings, radar sweep while running
+  const bg = ctx.createRadialGradient(net.cx, net.cy, 20, net.cx, net.cy, Math.max(W, H) * 0.75);
+  bg.addColorStop(0, "#0e1a38"); bg.addColorStop(1, "#03050b");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "rgba(120,150,220,.10)";
+  for (let x = 12; x < W; x += 24) for (let y = 12; y < H; y += 24) ctx.fillRect(x, y, 1, 1);
+  ctx.strokeStyle = "rgba(90,130,220,.11)"; ctx.lineWidth = 1;
+  for (const k of [0.33, 0.66, 1.0]) { ctx.beginPath(); ctx.ellipse(net.cx, net.cy, net.rx * k, net.ry * k, 0, 0, 2 * Math.PI); ctx.stroke(); }
+  const running = state.status === "running" && !net.replay;
+  if (running && !NET_REDUCED && ctx.createConicGradient) {
+    const g = ctx.createConicGradient((t * 0.6) % (2 * Math.PI), net.cx, net.cy);
+    g.addColorStop(0, "rgba(80,160,255,.14)"); g.addColorStop(0.1, "rgba(80,160,255,0)"); g.addColorStop(1, "rgba(80,160,255,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(net.cx, net.cy, net.rx, net.ry, 0, 0, 2 * Math.PI); ctx.fill();
+  }
+
+  // links: width = number of interactions, brightness/glow = tokens per interaction
+  const agg = net.agg || { edges: new Map(), nodes: new Map() }, edges = [...agg.edges.values()];
+  const maxN = Math.max(1, ...edges.map(e => e.n)), maxAvg = Math.max(1, ...edges.map(e => e.tok / e.n));
+  ctx.lineCap = "round";
+  for (const e of edges) {
+    const k = netCurve(e.src, e.dst); if (!k) continue;
+    const dom = Object.entries(e.kinds).sort((a, b) => b[1] - a[1])[0][0], col = NET_KINDS[dom];
+    const cplx = (e.tok / e.n) / maxAvg, hov = net.hover && net.hover.edge === e;
+    ctx.globalAlpha = hov ? 1 : 0.25 + 0.55 * cplx;
+    ctx.shadowColor = col.glow; ctx.shadowBlur = hov ? 18 : 2 + 14 * cplx;
+    ctx.strokeStyle = hov ? col.glow : col.color;
+    ctx.lineWidth = 0.8 + 3.6 * Math.log2(1 + e.n) / Math.log2(1 + maxN);
+    ctx.beginPath(); ctx.moveTo(k.p0.x, k.p0.y); ctx.quadraticCurveTo(k.c.x, k.c.y, k.p1.x, k.p1.y); ctx.stroke();
+    const a = bez(k, 0.92), b = k.p1, ang = Math.atan2(b.y - a.y, b.x - a.x);
+    ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.moveTo(b.x, b.y);
+    ctx.lineTo(b.x - 7 * Math.cos(ang - 0.4), b.y - 7 * Math.sin(ang - 0.4));
+    ctx.lineTo(b.x - 7 * Math.cos(ang + 0.4), b.y - 7 * Math.sin(ang + 0.4)); ctx.fill();
+  }
+  ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+
+  // pulses travelling along the links
+  ctx.globalCompositeOperation = "lighter";
+  for (const p of net.particles) {
+    if (p.t < 0) continue;
+    const k = netCurve(p.src, p.dst); if (!k) continue;
+    const pt = bez(k, p.t), pb = bez(k, Math.max(0, p.t - 0.07)), col = NET_KINDS[p.kind];
+    const g = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, p.s * 4);
+    g.addColorStop(0, col.glow); g.addColorStop(0.35, col.color + "aa"); g.addColorStop(1, col.color + "00");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(pt.x, pt.y, p.s * 4, 0, 2 * Math.PI); ctx.fill();
+    ctx.strokeStyle = col.glow + "70"; ctx.lineWidth = p.s; ctx.beginPath(); ctx.moveTo(pb.x, pb.y); ctx.lineTo(pt.x, pt.y); ctx.stroke();
+  }
+  ctx.globalCompositeOperation = "source-over";
+
+  // nodes
+  const cur = running ? state.current : null;
+  const curMaster = state.status === "running" && state.current ? ((state.rounds_info || {})[state.current.round] || {}).master : null;
+  ctx.textAlign = "center";
+  for (const [m, p] of Object.entries(net.pos)) {
+    const st = agg.nodes.get(m) || { out: 0, in: 0, tokOut: 0, tokIn: 0 };
+    const h = net.heat[m] || 0, active = cur && cur.model === m, master = m === curMaster, hov = net.hover && net.hover.node === m;
+    const ring = active ? NET_KINDS[NET_PHASE_KIND[cur.phase]].glow : master ? NET_KINDS.question.glow : m === "Claude" ? "#b9a6ff" : "#5d74a8";
+    const halo = ctx.createRadialGradient(p.x, p.y, p.r * 0.6, p.x, p.y, p.r * (2.2 + h + (active ? 0.6 + 0.3 * Math.sin(t * 5) : 0)));
+    halo.addColorStop(0, ring + "55"); halo.addColorStop(1, ring + "00");
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 3.6, 0, 2 * Math.PI); ctx.fill();
+    const core = ctx.createRadialGradient(p.x - p.r * 0.3, p.y - p.r * 0.3, 1, p.x, p.y, p.r);
+    core.addColorStop(0, "#1d2d57"); core.addColorStop(1, "#070b17");
+    ctx.fillStyle = core; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 2 * Math.PI); ctx.fill();
+    ctx.strokeStyle = hov ? "#ffffff" : ring; ctx.lineWidth = active || master || hov ? 2.2 : 1.4;
+    ctx.shadowColor = ring; ctx.shadowBlur = 6 + 16 * h + (active ? 10 : 0); ctx.stroke(); ctx.shadowBlur = 0;
+    if (active && !NET_REDUCED) {               // spinning "working" arcs
+      ctx.lineWidth = 2;
+      for (const o of [0, Math.PI]) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 6, t * 3 + o, t * 3 + o + 1.6); ctx.stroke(); }
+    }
+    if (master) {
+      ctx.setLineDash([3, 4]); ctx.strokeStyle = NET_KINDS.question.glow; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 11, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.textBaseline = "middle"; ctx.fillStyle = "#e6eeff"; ctx.font = `700 ${p.r > 18 ? 12 : 10.5}px ${MONO}`;
+    ctx.fillText(String(st.out + st.in), p.x, p.y + 0.5);
+    ctx.textBaseline = "top"; ctx.font = `600 11.5px ${SANS}`; ctx.fillStyle = "#e6ecff";
+    ctx.fillText(m === "Claude" ? "Claude (referee)" : m.length > 24 ? m.slice(0, 23) + "…" : m, p.x, p.y + p.r + 8);
+    ctx.font = `10.5px ${MONO}`; ctx.fillStyle = "#8a9bc4";
+    ctx.fillText(`${st.out}↗ ${st.in}↙ · ${fmtTok(st.tokOut + st.tokIn)} tok`, p.x, p.y + p.r + 23);
+    const ld = telLoaded(m);
+    if (ld) {                                   // loaded in Ollama: memory gauge arc + label
+      ctx.strokeStyle = "#2ff0c8"; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.85;
+      const frac = tel.last && tel.last.mem ? Math.min(1, ld.size_gb / tel.last.mem.total_gb) : 0.25;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 3, Math.PI / 2, Math.PI / 2 + 2 * Math.PI * frac); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.fillStyle = "#2ff0c8"; ctx.fillText(`◉ in memory ${ld.size_gb} GB`, p.x, p.y + p.r + 37);
+    }
+    ctx.textBaseline = "bottom"; ctx.font = `700 10px ${MONO}`;
+    let above = p.y - p.r - (master ? 14 : 8);
+    if (master) { ctx.fillStyle = NET_KINDS.question.glow; ctx.fillText("QUESTION MASTER", p.x, p.y - p.r - 14); above -= 13; }
+    if (active) {
+      const el = cur.t ? ` ${Math.max(0, Date.now() / 1000 - cur.t).toFixed(1)}s` : "";
+      const loading = tel.last && tel.last.loaded && cur.phase !== "check" && !telLoaded(m);
+      ctx.fillStyle = loading ? "#ffbf3c" : ring;
+      ctx.fillText(`${loading ? "LOADING" : NET_VERB[cur.phase].toUpperCase()}${el}`, p.x, above);
+    }
+  }
+  if (cur && cur.phase === "check") {
+    ctx.textBaseline = "middle"; ctx.font = `600 11px ${MONO}`; ctx.fillStyle = "#9fc3ff";
+    ctx.fillText(`⚙ running tests on ${cur.model}'s answer`, net.cx, net.cy);
+  }
+
+  // HUD
+  const R = net.replay, all = R ? R.events.slice(0, R.i) : net.events;
+  const tok = all.reduce((s, e) => s + (e.tok || 0), 0), models = state.config.models;
+  const links = edges.filter(e => e.src !== "Claude").length, pairs = models.length * (models.length - 1);
+  const c0 = state.current;
+  const phase = R ? `REPLAY ${Math.round(100 * R.i / Math.max(1, R.events.length))}%`
+    : state.status === "running" && c0 ? `ROUND ${c0.round}/${state.config.rounds} · ${c0.phase.toUpperCase()}` : state.status.toUpperCase();
+  ctx.textAlign = "left"; ctx.textBaseline = "top";
+  ctx.font = `700 12px ${MONO}`; ctx.fillStyle = "#9fc3ff"; ctx.fillText("◆ " + phase, 14, 12);
+  ctx.font = `11px ${MONO}`; ctx.fillStyle = "#7f90b8";
+  ctx.fillText(`INTERACTIONS ${all.length}  ·  TOKENS ${fmtTok(tok)}  ·  LINKS ${links}/${pairs}`, 14, 30);
+  ctx.fillText(`COMPLEXITY ${fmtTok(all.length ? tok / all.length : 0)} tokens / interaction`, 14, 45);
+  const counts = {}; for (const e of all) counts[e.kind] = (counts[e.kind] || 0) + 1;
+  let x = 14, y = H - 24;
+  ctx.font = `11.5px ${SANS}`;
+  for (const [k, v] of Object.entries(NET_KINDS)) {
+    const label = `${v.label} ${counts[k] || 0}`, w = 22 + ctx.measureText(label).width;
+    if (x + w > W - 10) { x = 14; y -= 18; }
+    ctx.fillStyle = v.color; ctx.fillRect(x, y + 5, 14, 3);
+    ctx.fillStyle = "#c9d5f2"; ctx.fillText(label, x + 20, y);
+    x += w + 16;
+  }
+}
+
+// hover: nodes first, then the nearest link
+function netHoverAt(x, y) {
+  let hit = null;
+  for (const [m, p] of Object.entries(net.pos)) if (Math.hypot(x - p.x, y - p.y) < p.r + 6) hit = { node: m };
+  if (!hit && net.agg) {
+    let best = 8;
+    for (const e of net.agg.edges.values()) {
+      const k = netCurve(e.src, e.dst); if (!k) continue;
+      for (let i = 0; i <= 30; i++) { const pt = bez(k, i / 30), d = Math.hypot(x - pt.x, y - pt.y); if (d < best) { best = d; hit = { edge: e }; } }
+    }
+  }
+  net.hover = hit;
+  const tip = $("#net .nettip");
+  if (!hit) { tip.hidden = true; netStart(); return; }
+  const row = (k, n) => `<div><span class="k" style="background:${NET_KINDS[k].color}"></span>${NET_KINDS[k].label}: <b>${n}</b></div>`;
+  if (hit.node) {
+    const m = hit.node, st = (net.agg && net.agg.nodes.get(m)) || { out: 0, in: 0, tokOut: 0, tokIn: 0, kOut: {}, kIn: {} };
+    const mi = (state.model_info || {})[m] || {};
+    const lb = loadStats(state)[m], ld = telLoaded(m);
+    tip.innerHTML = `<b>${esc(m === "Claude" ? "Claude (referee)" : m)}</b>${mi.size_gb ? ` <span class="m">${esc(mi.params || "")} · ${mi.size_gb} GB</span>` : ""}
+      ${lb ? `<div class="m">Load time ${lb.first.toFixed(1)} s${lb.n > 1 ? ` · loaded ${lb.n}×, ${lb.total.toFixed(1)} s in all` : ""}</div>` : ""}
+      ${ld ? `<div class="m" style="color:#2ff0c8">In memory now: ${ld.size_gb} GB, ${ld.gpu_pct}% on GPU</div>` : ""}
+      <div class="m" style="margin-top:4px">Sent (${st.out}, ${fmtTok(st.tokOut)} tokens)</div>${Object.entries(st.kOut).map(([k, n]) => row(k, n)).join("") || "<div class='m'>–</div>"}
+      <div class="m" style="margin-top:4px">Received (${st.in}, ${fmtTok(st.tokIn)} tokens)</div>${Object.entries(st.kIn).map(([k, n]) => row(k, n)).join("") || "<div class='m'>–</div>"}`;
+  } else {
+    const e = hit.edge;
+    tip.innerHTML = `<b>${esc(e.src)} → ${esc(e.dst)}</b>${Object.entries(e.kinds).map(([k, n]) => row(k, n)).join("")}
+      <div class="m" style="margin-top:4px">${fmtTok(e.tok)} tokens · ${fmtTok(e.tok / e.n)} per interaction${e.secN ? ` · ${(e.sec / e.secN).toFixed(1)} s average` : ""}</div>`;
+  }
+  tip.hidden = false;
+  const bw = $("#net").clientWidth;
+  tip.style.left = Math.min(x + 14, bw - tip.offsetWidth - 8) + "px";
+  tip.style.top = Math.max(8, y + 14 + tip.offsetHeight > net.H ? y - tip.offsetHeight - 10 : y + 14) + "px";
+  netStart();
+}
+$("#net").addEventListener("mousemove", ev => { const r = $("#net canvas").getBoundingClientRect(); netHoverAt(ev.clientX - r.left, ev.clientY - r.top); });
+$("#net").addEventListener("mouseleave", () => { net.hover = null; $("#net .nettip").hidden = true; netStart(); });
+$("#netReplay").onclick = () => {
+  if (net.replay) { net.replay = null; net.particles = []; }
+  else {
+    const n = net.events.length;
+    Object.assign(net, { particles: [], heat: {}, replay: { events: net.events, i: 0, pos: 0, rate: n / Math.min(40, Math.max(10, n * 0.08)) } });
+  }
+  netUpdate();
+};
+function setProgView(v) {
+  progView = v; localStorage.setItem("arenaProgView", v);
+  document.querySelectorAll("#progView button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  $("#net").hidden = $("#netHint").hidden = $("#telemetry").hidden = v !== "net";
+  $("#lanesView").hidden = v !== "lanes";
+  if (state) netUpdate();
+}
+document.querySelectorAll("#progView button").forEach(b => b.onclick = () => setProgView(b.dataset.v));
+document.addEventListener("visibilitychange", netStart);
+window.addEventListener("resize", netStart);
+setProgView(progView);
+
+
+// ---------------------------------------------------------------- model load times ("time before availability")
+function netLoads(st) {
+  if (st.loads) return st.loads;
+  const out = [];
+  for (const q of st.questions || []) for (const [m, a] of Object.entries(q.answers || {})) {
+    const l = (a.metrics || {}).load_s;
+    if (l >= 0.3) out.push({ model: m, load_s: l, phase: "answer" });
+  }
+  return out;
+}
+function loadStats(st) {
+  const by = {};
+  for (const l of netLoads(st)) {
+    const b = by[l.model] = by[l.model] || { model: l.model, n: 0, total: 0, first: null, max: 0 };
+    b.n++; b.total += l.load_s; b.max = Math.max(b.max, l.load_s);
+    if (b.first == null) b.first = l.load_s;
+  }
+  return by;
+}
+
+// ---------------------------------------------------------------- resource telemetry (polled while the network view is open)
+const tel = { last: null, hist: { cpu: [], gpu: [], mem: [], oll: [] }, timer: null };
+const telLoaded = m => tel.last && tel.last.loaded ? tel.last.loaded.find(x => x.name === m || x.model === m) : null;
+function spark(vals, color, max = 100) {
+  if (vals.length < 2) return "<svg></svg>";
+  const W = 120, H = 26, n = vals.length;
+  const pts = vals.map((v, i) => `${(i / (n - 1) * W).toFixed(1)},${(H - 2 - Math.min(1, v / max) * (H - 4)).toFixed(1)}`).join(" ");
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+    <polyline points="0,${H} ${pts} ${W},${H}" fill="${color}22" stroke="none"/>
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+}
+function telTokens() {
+  // tokens across the run, and the throughput of the latest answers
+  let total = 0, lastRate = null, lastModel = "";
+  const answers = [];
+  for (const q of (state && state.questions) || []) for (const [m, a] of Object.entries(q.answers || {})) {
+    const mt = a.metrics || {}; total += (mt.tokens || 0) + (mt.prompt_tokens || 0);
+    if (mt.tok_per_s) answers.push([m, mt.tok_per_s]);
+    for (const j of Object.values(a.judgements || {})) total += j.tokens || 0;
+  }
+  for (const q of (state && state.questions) || []) for (const v of ((q.check || {}).verification || [])) total += v.tokens || 0;
+  for (const r of Object.values((state && state.rounds_info) || {})) if (r.gen) total += r.gen.tokens + r.gen.prompt_tokens;
+  if (answers.length) [lastModel, lastRate] = answers[answers.length - 1];
+  const end = state && (state.finished_ts || (state.status === "running" ? Date.now() / 1000 : null));
+  const mins = state && state.started_ts && end ? (end - state.started_ts) / 60 : 0;
+  return { total, perMin: mins > 0.05 ? total / mins : null, lastRate, lastModel };
+}
+function renderTelemetry() {
+  const box = $("#telemetry"), d = tel.last;
+  if (!box || box.hidden) return;
+  const tk = telTokens();
+  const cards = [];
+  if (d && d.cpu) cards.push(`<div class="tc"><div class="tl">CPU</div><div class="tv">${d.cpu.system_pct.toFixed(0)}%<small> machine</small></div>
+      <div class="ts">Ollama ${d.cpu.ollama_cores} of ${d.cpu.cores} cores</div>${spark(tel.hist.cpu, "#6cb8ff")}</div>`);
+  if (d && d.gpu && d.gpu.util_pct != null) cards.push(`<div class="tc"><div class="tl">GPU</div><div class="tv">${d.gpu.util_pct}%<small> busy</small></div>
+      <div class="ts">${d.gpu.mem_gb != null ? d.gpu.mem_gb + " GB in use" : ""}</div>${spark(tel.hist.gpu, "#ff7ab5")}</div>`);
+  if (d && d.mem) cards.push(`<div class="tc"><div class="tl">Memory (RAM)</div><div class="tv">${d.mem.used_gb}<small> / ${d.mem.total_gb} GB</small></div>
+      <div class="ts">Ollama ${d.mem.ollama_gb} GB${d.mem.pressure_pct != null ? ` · pressure ${d.mem.pressure_pct}%` : ""}</div>${spark(tel.hist.mem, "#ffbf3c")}</div>`);
+  cards.push(`<div class="tc"><div class="tl">Tokens</div><div class="tv">${fmtTok(tk.total)}<small> this run</small></div>
+      <div class="ts">${tk.perMin ? fmtTok(tk.perMin) + " / min" : "–"}${tk.lastRate ? ` · last answer ${tk.lastRate} tok/s` : ""}</div>
+      <div class="ts" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${tk.lastModel ? esc(tk.lastModel) : ""}</div></div>`);
+  const ls = Object.values(loadStats(state)).sort((a, b) => b.first - a.first);
+  if (ls.length) {
+    const all = ls.reduce((s, b) => s + b.total, 0), maxL = Math.max(...ls.map(b => b.max), 0.1);
+    const end = state.finished_ts || (state.status === "running" ? Date.now() / 1000 : null);
+    const share = state.started_ts && end ? 100 * all / (end - state.started_ts) : null;
+    const rows = ls.map(b => `<span class="nm" title="${esc(b.model)}">${esc(b.model)}</span>
+      <span class="gb" title="first load ${b.first.toFixed(1)} s"><i style="width:${(100 * b.first / maxL).toFixed(1)}%;background:linear-gradient(90deg,#d28e05,#ffbf3c)"></i></span>
+      <span class="ex">${b.first.toFixed(1)} s first load${b.n > 1 ? ` · loaded ${b.n}× (${b.total.toFixed(1)} s in all)` : ""}</span>`).join("");
+    cards.push(`<div class="tc wide"><div class="tl">Load time — wait before a model can answer (${all.toFixed(1)} s in all${share != null ? `, ${share.toFixed(0)}% of the run` : ""})</div>
+      <div class="lm">${rows}</div></div>`);
+  }
+  const usage = state && state.usage;
+  if (usage && Object.keys(usage).length) {
+    // generation speed per model, from its answers
+    const spd = {};
+    for (const q of state.questions || []) for (const [m, an] of Object.entries(q.answers || {})) {
+      const r = (an.metrics || {}).tok_per_s; if (r) (spd[m] = spd[m] || []).push(r);
+    }
+    const avg = a => a && a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+    const lsx = loadStats(state);
+    const rows = state.config.models.filter(m => usage[m]).map(m => {
+      const u = usage[m], gpu = u.gpu_n ? u.gpu_sum / u.gpu_n : null, cores = u.cpu_n ? u.cores_sum / u.cpu_n : null;
+      const sp = (state.speed || {})[m];
+      const ts = sp && sp.seconds ? sp.tokens / sp.seconds : avg(spd[m]), eff = ts && u.mem_gb ? ts / u.mem_gb : null;
+      return { m, gpu, cores, mem: u.mem_gb, ts, eff, load: lsx[m] ? lsx[m].first : null, busy: u.samples * 1.5 };
+    });
+    const maxEff = Math.max(0.001, ...rows.map(r => r.eff || 0));
+    const f = (v, d = 0, u = "") => v == null ? "–" : v.toFixed(d) + u;
+    cards.push(`<div class="tc wide"><div class="tl">Resource efficiency per model (readings taken while each model was working)</div>
+      <div style="overflow-x:auto"><table class="efft" style="width:100%;border-collapse:collapse;margin-top:6px;font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:#c9d5f2">
+        <thead><tr style="color:#7f90b8;text-align:right"><th style="text-align:left;font-weight:600">Model</th><th>GPU</th><th>CPU cores</th>
+          <th>Memory</th><th>Speed</th><th>Load</th><th style="text-align:left;padding-left:10px" title="Generation speed divided by the memory the model takes once loaded">tok/s per GB</th></tr></thead>
+        <tbody>${rows.map(r => `<tr style="text-align:right">
+          <td style="text-align:left;color:#e6eeff;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.m)}">${esc(r.m)}</td>
+          <td>${f(r.gpu, 0, "%")}</td><td>${f(r.cores, 1)}</td><td>${f(r.mem || null, 1, " GB")}</td>
+          <td>${f(r.ts, 0, " tok/s")}</td><td>${f(r.load, 1, " s")}</td>
+          <td style="text-align:left;padding-left:10px"><span style="display:inline-block;vertical-align:middle;height:8px;border-radius:4px;width:${r.eff ? (60 * r.eff / maxEff).toFixed(0) : 0}px;background:linear-gradient(90deg,#338ced,#6cb8ff)"></span>
+            <span style="margin-left:6px">${f(r.eff, 1)}</span></td></tr>`).join("")}</tbody></table></div>
+      <div class="ts" style="margin-top:6px">GPU = machine GPU utilization, CPU = cores used by Ollama, Memory = the model's size once loaded (weights + context).
+        NPU (Apple Neural Engine): not used by Ollama, which runs models on the GPU; macOS also needs admin rights to measure it.</div></div>`);
+  }
+  const loaded = d && d.loaded;
+  if (loaded) {
+    const tot = d.mem ? d.mem.total_gb : Math.max(1, ...loaded.map(m => m.size_gb));
+    const rows = loaded.map(m => {
+      const left = m.expires_at ? (new Date(m.expires_at) - Date.now()) / 1000 : null;
+      return `<span class="nm" title="${esc(m.name)}">${esc(m.name)}</span>
+        <span class="gb" title="${m.size_gb} GB of ${tot} GB"><i style="width:${Math.min(100, 100 * m.size_gb / tot).toFixed(1)}%"></i></span>
+        <span class="ex">${m.size_gb} GB · ${m.gpu_pct}% GPU${m.context ? ` · ctx ${fmtTok(m.context)}` : ""}${left != null && left > 0 ? ` · unloads in ${dur(left)}` : ""}</span>`;
+    }).join("");
+    cards.push(`<div class="tc wide"><div class="tl">Models in memory (${loaded.length}${loaded.length ? ` · ${loaded.reduce((s, m) => s + m.size_gb, 0).toFixed(1)} GB` : ""})</div>
+      ${loaded.length ? `<div class="lm">${rows}</div>` : `<div class="ts" style="margin-top:4px">No model loaded right now.</div>`}</div>`);
+  } else if (d) cards.push(`<div class="tc wide"><div class="tl">Models in memory</div><div class="ts">Ollama did not answer.</div></div>`);
+  if (d && !d.cpu) cards.push(`<div class="tc wide"><div class="ts">CPU, memory and GPU readings are available on macOS only.</div></div>`);
+  box.innerHTML = cards.join("");
+}
+async function telPoll() {
+  if (progView !== "net" || $("#progressPanel").hidden || document.hidden) return;
+  try {
+    const d = await fetch("/api/resources").then(r => r.json());
+    tel.last = d;
+    const push = (k, v) => { if (v == null) return; tel.hist[k].push(v); if (tel.hist[k].length > 90) tel.hist[k].shift(); };
+    push("cpu", d.cpu && d.cpu.system_pct); push("gpu", d.gpu && d.gpu.util_pct); push("mem", d.mem && d.mem.used_pct);
+  } catch (e) { /* server busy or stopped: keep the last reading */ }
+  renderTelemetry();
+  netStart();
+}
+tel.timer = setInterval(telPoll, 2000);
+telPoll();
 
 // ---------------------------------------------------------------- execution diagram
 const dur = s => {

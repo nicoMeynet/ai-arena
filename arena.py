@@ -25,6 +25,8 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import checks
+import library
+import resources
 from referee import REFEREE, MODEL as REFEREE_MODEL, MODELS as REFEREE_MODELS, model_or_default
 from scoring import score_run, DEFAULT_SCORING
 
@@ -107,6 +109,7 @@ def chat(model, messages, json_mode=False, temperature=0.3, thinking_model=False
         # time excluding model loading = fair "time to answer"
         "answer_s": round(max(total - load, 0.0) if total else wall, 2),
         "tokens": r.get("eval_count", 0),
+        "prompt_tokens": r.get("prompt_eval_count", 0),
         "tok_per_s": round(r.get("eval_count", 0) / (r.get("eval_duration", 1) / ns), 1) if r.get("eval_duration") else 0,
     }
     return text, metrics
@@ -192,6 +195,24 @@ class Arena:
             self.state["log"].append("[%s] %s" % (datetime.now().strftime("%H:%M:%S"), msg))
             self.state["log"] = self.state["log"][-400:]
 
+    def _chat(self, phase, model, *args, **kwargs):
+        """chat() plus a record of every model load: Ollama reports how long it took to bring the
+        model into memory before it could start answering (0 when it was already loaded)."""
+        text, met = chat(model, *args, **kwargs)
+        load = met.get("load_s") or 0
+        if met.get("tok_per_s") and met.get("tokens"):
+            with self.lock:                      # generation speed over every call this model made
+                sp = self.state.setdefault("speed", {}).setdefault(model, {"tokens": 0, "seconds": 0.0, "calls": 0})
+                sp["tokens"] += met["tokens"]
+                sp["seconds"] = round(sp["seconds"] + met["tokens"] / met["tok_per_s"], 3)
+                sp["calls"] += 1
+        if load >= 0.3:
+            with self.lock:
+                self.state.setdefault("loads", []).append(
+                    {"model": model, "load_s": round(load, 2), "phase": phase, "ts": round(time.time(), 1)})
+            self.log("  %s loaded into memory in %.1fs" % (model, load))
+        return text, met
+
     def set_step(self, step, done=None, current=None):
         """current: structured description of the call in flight, for the execution diagram:
         {"phase": "questions"|"answer"|"judge", "round": int, "model": str, "qid": str, "target": str}"""
@@ -199,6 +220,7 @@ class Arena:
             self.state["step"] = step
             self.state["current"] = current
             if current:
+                current.setdefault("t", time.time())
                 ri = self.state["rounds_info"].setdefault(str(current["round"]), {})
                 ri.setdefault("t_" + current["phase"], time.time())
             if done is not None:
@@ -260,6 +282,40 @@ class Arena:
         }
         self.thread = threading.Thread(target=self._run, daemon=True)
         self.thread.start()
+        threading.Thread(target=self._sample, args=(self.thread, self.state), daemon=True).start()
+
+    def _sample(self, thread, st):
+        """While the run lasts, read CPU/GPU/memory every ~1.5 s and credit each reading to the model
+        working at that moment, so each model's resource use can be compared with its speed."""
+        while thread.is_alive():
+            time.sleep(1.5)
+            try:
+                snap = resources.snapshot(OLLAMA)
+            except Exception:
+                continue
+            with self.lock:
+                if self.state is not st:
+                    return
+                cur = st.get("current") or {}
+                m = cur.get("model")
+                gpu, cpu, mem = snap.get("gpu") or {}, snap.get("cpu") or {}, snap.get("mem") or {}
+                tl = st.setdefault("telemetry", [])
+                if len(tl) < 5000:
+                    tl.append([round(snap["ts"], 1), gpu.get("util_pct"), cpu.get("system_pct"), mem.get("used_gb"), m])
+                if not m or m not in st["config"]["models"] or cur.get("phase") == "check":
+                    continue
+                loaded = {x["name"]: x for x in (snap.get("loaded") or [])}
+                u = st.setdefault("usage", {}).setdefault(m, {"samples": 0, "gpu_sum": 0.0, "gpu_n": 0, "cores_sum": 0.0,
+                                                               "cpu_n": 0, "mem_gb": 0.0, "loading": 0})
+                u["samples"] += 1
+                if gpu.get("util_pct") is not None:
+                    u["gpu_sum"] += gpu["util_pct"]; u["gpu_n"] += 1
+                if cpu.get("ollama_cores") is not None:
+                    u["cores_sum"] += cpu["ollama_cores"]; u["cpu_n"] += 1
+                if m in loaded:
+                    u["mem_gb"] = max(u["mem_gb"], loaded[m]["size_gb"])
+                elif snap.get("loaded") is not None:
+                    u["loading"] += 1
 
     def stop(self):
         self.stop_flag = True
@@ -362,15 +418,16 @@ class Arena:
             self.set_step("Round %d: %s verifies the reference of %s" % (r + 1, v, q["id"]),
                           current={"phase": "verify", "round": r + 1, "model": v, "qid": q["id"]})
             try:
-                text, _ = chat(v, [{"role": "system", "content": ANSWER_SYSTEM + " Work carefully and double-check your result."},
-                                   {"role": "user", "content": q["question"]}],
-                               temperature=0.0, thinking_model=self._thinking(v), num_predict=2000)
+                text, vm = self._chat("verify", v, [{"role": "system", "content": ANSWER_SYSTEM + " Work carefully and double-check your result."},
+                                    {"role": "user", "content": q["question"]}],
+                                temperature=0.0, thinking_model=self._thinking(v), num_predict=2000)
             except Exception as e:
-                text = "(error: %s)" % e
+                text, vm = "(error: %s)" % e, {}
+            vtok = {"tokens": vm.get("tokens", 0) + vm.get("prompt_tokens", 0), "seconds": vm.get("answer_s")}
             self.tick()
             if chk["type"] == "number":
                 res = checks.check_number(chk["expected"], text)
-                entry = {"model": v, "passed": bool(res["passed"]), "got": res["got"], "got_text": res["got_text"]}
+                entry = {"model": v, "passed": bool(res["passed"]), "got": res["got"], "got_text": res["got_text"], **vtok}
                 chk["verification"].append(entry)
                 self.log("  verify %s by %s: got %s (reference %s) %s" % (q["id"], v, res["got"], chk["expected"],
                                                                           "✓" if res["passed"] else "✗"))
@@ -380,7 +437,7 @@ class Arena:
                 res = checks.check_code(chk, text)
                 details = res.get("details") or [[0, ""]] * len(chk["tests"])
                 code_ok = [bool(d[0]) or (code_ok[i] if code_ok else False) for i, d in enumerate(details)]
-                chk["verification"].append({"model": v, "passed": res["passed"], "total": res["total"]})
+                chk["verification"].append({"model": v, "passed": res["passed"], "total": res["total"], **vtok})
                 self.log("  verify %s by %s: %d/%d tests pass on its own solution" % (q["id"], v, res["passed"], res["total"]))
                 if all(code_ok):
                     break
@@ -462,8 +519,19 @@ class Arena:
             # ask only for the questions still missing (small models often return fewer than asked)
             prompt, _ = prompt_questions(areas, missing, r + len(qs),
                                          previous + [x["question"] for x in qs])
-            text, _ = chat(master, [{"role": "user", "content": prompt}], json_mode=True,
-                           temperature=0.8, thinking_model=self._thinking(master))
+            try:
+                text, gm = self._chat("questions", master, [{"role": "user", "content": prompt}], json_mode=True,
+                                      temperature=0.8, thinking_model=self._thinking(master))
+            except Exception as e:      # e.g. Ollama aborting a looping generation: try again, don't kill the run
+                self.log("  %s failed to write questions (attempt %d): %s" % (master, attempt + 1, str(e)[:200]))
+                continue
+            with self.lock:
+                g = self.state["rounds_info"].setdefault(str(r + 1), {}).setdefault(
+                    "gen", {"calls": 0, "tokens": 0, "prompt_tokens": 0, "seconds": 0.0})
+                g["calls"] += 1
+                g["tokens"] += gm.get("tokens", 0)
+                g["prompt_tokens"] += gm.get("prompt_tokens", 0)
+                g["seconds"] = round(g["seconds"] + (gm.get("answer_s") or 0), 2)
             data = parse_json(text)
             if isinstance(data, dict):
                 data = data.get("questions", [data] if data.get("question") else None)
@@ -529,7 +597,7 @@ class Arena:
                 self.set_step("Round %d: %s answers %s" % (r + 1, m, q["id"]),
                               current={"phase": "answer", "round": r + 1, "model": m, "qid": q["id"]})
                 try:
-                    text, met = chat(m, [{"role": "system", "content": ANSWER_SYSTEM},
+                    text, met = self._chat("answer", m, [{"role": "system", "content": ANSWER_SYSTEM},
                                          {"role": "user", "content": q["question"]}],
                                      temperature=0.3, thinking_model=self._thinking(m), num_predict=1500)
                 except Exception as e:
@@ -568,12 +636,14 @@ class Arena:
                     self.set_step("Round %d: %s judges %s on %s" % (r + 1, judge, ans_model, q["id"]),
                                   current={"phase": "judge", "round": r + 1, "model": judge,
                                            "qid": q["id"], "target": ans_model})
-                    score, reason = None, ""
+                    score, reason, jtok, jsec = None, "", 0, 0.0
                     for attempt in range(2):
                         try:
-                            text, _ = chat(judge, [{"role": "user", "content": prompt_judge(q, ans["text"])}],
-                                           json_mode=True, temperature=0.0, thinking_model=self._thinking(judge),
-                                           num_predict=300)
+                            text, jm = self._chat("judge", judge, [{"role": "user", "content": prompt_judge(q, ans["text"])}],
+                                            json_mode=True, temperature=0.0, thinking_model=self._thinking(judge),
+                                            num_predict=300)
+                            jtok += jm.get("tokens", 0) + jm.get("prompt_tokens", 0)
+                            jsec += jm.get("answer_s") or 0
                             d = parse_json(text) or {}
                             s = d.get("score")
                             if s is None:
@@ -586,7 +656,8 @@ class Arena:
                         except Exception as e:
                             reason = "judge error: %s" % e
                     with self.lock:
-                        ans["judgements"][judge] = {"score": score, "reason": reason}
+                        ans["judgements"][judge] = {"score": score, "reason": reason,
+                                                    "tokens": jtok, "seconds": round(jsec, 2)}
                     self.tick()
             self.log("  %s finished judging round %d" % (judge, r + 1))
             self._compute()
@@ -651,6 +722,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         p = self.path.split("?")[0]
+        if not self._local_origin():
+            return self._send(403, {"error": "forbidden"})
         try:
             if p in ("/", "/index.html"):
                 with open(os.path.join(HERE, "index.html"), "rb") as f:
@@ -661,6 +734,12 @@ class Handler(BaseHTTPRequestHandler):
                 qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query, keep_blank_values=True)
                 return self._send(200, REFEREE.status(model=(qs.get("model") or [None])[0],
                                                       refresh="refresh" in qs))
+            if p == "/api/library":
+                return self._send(200, library.catalog(refresh="refresh" in self.path))
+            if p == "/api/pulls":
+                return self._send(200, library.pulls())
+            if p == "/api/resources":
+                return self._send(200, resources.snapshot(OLLAMA))
             if p == "/api/state":
                 return self._send(200, {"state": ARENA.snapshot(), "running": ARENA.running()})
             if p == "/api/runs":
@@ -674,11 +753,22 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             self._send(500, {"error": str(e)})
 
+    def _local_origin(self):
+        """Only this page may drive the arena: refuse other hosts (DNS rebinding) and requests a
+        foreign web page could send without a CORS preflight (any POST must be JSON)."""
+        host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
+        return host in ("localhost", "127.0.0.1", "[::1]")
+
     def do_POST(self):
         p = self.path.split("?")[0]
+        if not self._local_origin() or "application/json" not in (self.headers.get("Content-Type") or ""):
+            return self._send(403, {"error": "forbidden"})
         n = int(self.headers.get("Content-Length") or 0)
         body = json.loads(self.rfile.read(n) or b"{}")
         try:
+            if p == "/api/pull":
+                library.start_pull(OLLAMA, str(body.get("name") or ""))
+                return self._send(200, {"ok": True})
             if p == "/api/start":
                 ARENA.start(body)
                 return self._send(200, {"ok": True})
