@@ -181,8 +181,8 @@
         <input type="checkbox" id="runCode" checked> Run coding tests <span class="hint">(sandboxed)</span></label>
       <label class="field">Reference check
         <select id="refereeSel">
-          <option value="claude">Claude (referee)</option>
-          <option value="local">Other local models</option>
+          <option value="local" selected>Other local models</option>
+          <option value="claude">Claude (referee, external, paid)</option>
           <option value="off">Off</option>
         </select></label>
       <label class="field" id="refModelField">Referee model
@@ -347,7 +347,7 @@ function estimate() {
 }
 ["#rounds", "#qpr"].forEach(s => $(s).oninput = estimate);
 // ---------------------------------------------------------------- Claude referee status
-let refereeChosenByUser = false, refereeModels = [];
+let refereeModels = [];
 // rough cost of one referee call: ~500 input + ~2,000 output tokens (reasoning included)
 function refereeCostHint() {
   const m = refereeModels.find(x => x.id === ($("#refModelSel") || {}).value);
@@ -359,7 +359,9 @@ function renderRefModels() {
   const sel = $("#refModelSel"), cur = sel.value;
   sel.innerHTML = refereeModels.map(m => `<option value="${esc(m.id)}">${esc(m.label)} — $${m.in} / $${m.out} per M tokens · ${esc(m.hint)}</option>`).join("");
   if (refereeModels.some(m => m.id === cur)) sel.value = cur;
-  $("#refModelField").style.display = $("#refereeSel").value === "claude" ? "" : "none";
+  const claude = $("#refereeSel").value === "claude";   // Claude is opt-in: local models are the default
+  $("#refModelField").style.display = claude ? "" : "none";
+  $("#refereeStatus").style.display = claude ? "" : "none";
 }
 async function loadReferee(refresh) {
   $("#refereeStatus").textContent = "Checking the connection to Claude…";
@@ -369,8 +371,7 @@ async function loadReferee(refresh) {
   catch (e) { st = { available: false, message: String(e) }; }
   if (st.models) { refereeModels = st.models; renderRefModels(); }
   const opt = $("#refereeSel").querySelector('option[value="claude"]');
-  opt.textContent = "Claude (referee)" + (st.available ? "" : " — not connected");
-  if (!refereeChosenByUser) $("#refereeSel").value = st.available ? "claude" : "local";
+  opt.textContent = "Claude (referee, external, paid)" + (st.available ? "" : " — not connected");
   $("#refereeStatus").innerHTML = st.available
     ? `<span style="color:var(--good)">● Claude ${esc(st.message)}</span>. Only the questions are sent to Anthropic.`
       + (state && state.referee_disabled ? `<br><span style="color:var(--warn)">Last run: ${esc(state.referee_disabled)}</span>` : "")
@@ -379,8 +380,8 @@ async function loadReferee(refresh) {
   renderRefModels();
   estimate();
 }
-$("#refereeSel").onchange = () => { refereeChosenByUser = true; renderRefModels(); estimate(); };
-$("#refModelSel").onchange = () => { refereeChosenByUser = true; loadReferee(false); };
+$("#refereeSel").onchange = () => { renderRefModels(); estimate(); };
+$("#refModelSel").onchange = () => { loadReferee(false); };
 
 // ---------------------------------------------------------------- scoring settings
 function currentScoring() {
