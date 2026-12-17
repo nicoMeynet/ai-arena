@@ -65,3 +65,7 @@ fails, the arena falls back to the local models.
 | `scoring.py` | Scores, judge normalization and reliability weights |
 | `referee.py` | Claude as referee for reference answers |
 | `index.html` | The web page (setup, live diagram, results) |
+
+## License
+
+[MIT](LICENSE)
