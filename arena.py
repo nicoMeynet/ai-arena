@@ -180,6 +180,32 @@ def prompt_judge(q, answer):
     ) % (q["area"], q["question"], q.get("reference_answer", "n/a"), answer[:6000])
 
 
+def prompt_compare(q, first, second):
+    return (
+        "You are a strict, fair judge in an AI benchmark. Two assistants answered the same question. "
+        "Decide which answer is better.\n\n"
+        "AREA: %s\nQUESTION:\n%s\n\nREFERENCE ANSWER (from the question author, may itself be imperfect):\n%s\n\n"
+        "ANSWER 1:\n%s\n\nANSWER 2:\n%s\n\n"
+        "Correctness matters most, then completeness and clarity. Ignore length and style unless they hurt the answer, "
+        "and ignore the order in which the answers are shown. Say \"tie\" only if they are truly equal in quality. "
+        'Reply ONLY with JSON: {"winner": "1" or "2" or "tie", "reason": "<one short sentence>"}'
+    ) % (q["area"], q["question"], q.get("reference_answer", "n/a"), first[:5000], second[:5000])
+
+
+def pair_judges(n):
+    """Judges per pair of answers: two (each sees the pair in a different order), fewer if not enough models."""
+    return max(0, min(2, n - 2))
+
+
+def calls_per_question(n, pairwise):
+    """answers + absolute judgements (+ head-to-head comparisons) for one question with n models."""
+    c = n - 1
+    calls = c + c * c
+    if pairwise:
+        calls += c * (c - 1) // 2 * pair_judges(n)
+    return calls
+
+
 # --------------------------------------------------------------------------- Arena engine
 
 class Arena:
@@ -248,8 +274,9 @@ class Arena:
         rounds = max(1, int(cfg.get("rounds", 2)))
         qpr = max(1, int(cfg.get("questions_per_round", 3)))
         n = len(models)
-        # total calls: per round -> 1 generation + qpr*(n-1) answers + qpr*(n-1)*(n-1) judgements
-        total = rounds * (1 + qpr * (n - 1) + qpr * (n - 1) * (n - 1))
+        pairwise = bool(cfg.get("pairwise", True))
+        # total calls per round: 1 generation + per question: answers, judgements, head-to-head comparisons
+        total = rounds * (1 + qpr * calls_per_question(n, pairwise))
         all_models = {m["name"]: m for m in list_models()}
         self.stop_flag = False
         self.state = {
@@ -258,6 +285,7 @@ class Arena:
             "config": {
                 "models": models, "areas": areas, "rounds": rounds, "questions_per_round": qpr,
                 "run_code": bool(cfg.get("run_code", True)),
+                "pairwise": pairwise,
                 "verify_refs": bool(cfg.get("verify_refs", True)),
                 # who checks the references: "claude" (Anthropic API), "local" (other arena models) or "off"
                 "referee": (cfg.get("referee") if cfg.get("referee") in ("claude", "local", "off")
@@ -545,7 +573,8 @@ class Arena:
         if len(qs) < qpr:  # shrink the progress total to what will really run
             n = len(models)
             with self.lock:
-                self.state["progress"]["total"] -= (qpr - len(qs)) * ((n - 1) + (n - 1) * (n - 1))
+                self.state["progress"]["total"] -= (qpr - len(qs)) * calls_per_question(
+                    n, self.state["config"].get("pairwise"))
         self.tick()
         round_qs = []
         for i, q in enumerate(qs):
@@ -661,6 +690,60 @@ class Arena:
                     self.tick()
             self.log("  %s finished judging round %d" % (judge, r + 1))
             self._compute()
+
+        # ---- 4. head-to-head: each pair of answers goes to two judges, shown in opposite orders
+        if self.state["config"].get("pairwise"):
+            self._compare_round(r, models, round_qs)
+
+    def _compare_round(self, r, models, round_qs):
+        load = {m: 0 for m in models}                  # spread the comparisons over the judges
+        for q in round_qs:
+            q.setdefault("comparisons", [])
+            names = sorted(q["answers"])
+            pairs = [(a, b) for i, a in enumerate(names) for b in names[i + 1:]]
+            for a, b in pairs:
+                judges = sorted([m for m in models if m not in (a, b)], key=lambda m: (load[m], models.index(m)))
+                judges = judges[:pair_judges(len(models))]
+                for k, judge in enumerate(judges):
+                    self._check()
+                    load[judge] += 1
+                    first, second = (a, b) if k % 2 == 0 else (b, a)
+                    ta, tb = q["answers"][first]["text"], q["answers"][second]["text"]
+                    if ta.startswith("(error") or tb.startswith("(error"):
+                        winner = first if tb.startswith("(error") and not ta.startswith("(error") else \
+                            second if ta.startswith("(error") and not tb.startswith("(error") else "tie"
+                        rec = {"a": a, "b": b, "judge": None, "first": first, "winner": winner,
+                               "reason": "the other model returned an error", "tokens": 0, "seconds": 0}
+                        with self.lock:
+                            q["comparisons"].append(rec)
+                        self.tick()
+                        continue
+                    self.set_step("Round %d: %s compares %s and %s on %s" % (r + 1, judge, first, second, q["id"]),
+                                  current={"phase": "compare", "round": r + 1, "model": judge, "qid": q["id"],
+                                           "target": first, "target2": second})
+                    winner, reason, tok, sec = None, "", 0, 0.0
+                    for attempt in range(2):
+                        try:
+                            text, met = self._chat("compare", judge,
+                                                   [{"role": "user", "content": prompt_compare(q, ta, tb)}],
+                                                   json_mode=True, temperature=0.0,
+                                                   thinking_model=self._thinking(judge), num_predict=300)
+                            tok += met.get("tokens", 0) + met.get("prompt_tokens", 0)
+                            sec += met.get("answer_s") or 0
+                            d = parse_json(text) or {}
+                            w = str(d.get("winner", "")).strip().lower().strip('"').replace("answer", "").strip()
+                            if w in ("1", "2", "tie"):
+                                winner = {"1": first, "2": second, "tie": "tie"}[w]
+                                reason = str(d.get("reason", ""))[:300]
+                                break
+                        except Exception as e:
+                            reason = "judge error: %s" % e
+                    with self.lock:
+                        q["comparisons"].append({"a": a, "b": b, "judge": judge, "first": first, "winner": winner,
+                                                 "reason": reason, "tokens": tok, "seconds": round(sec, 2)})
+                    self.tick()
+        self.log("  round %d: head-to-head comparisons done" % (r + 1))
+        self._compute()
 
     # -------- scoring (see scoring.py)
     def _compute(self):

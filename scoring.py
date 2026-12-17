@@ -15,6 +15,7 @@ Final          = (1 − time_weight) × quality + time_weight × speed.
 All of this is recomputed from the raw data, so settings can be changed after a run.
 """
 import math
+import random
 from collections import defaultdict
 
 from checks import close, check_number
@@ -81,6 +82,107 @@ def auto_score(q, a):
     if not chk or not chk.get("valid") or chk.get("disputed") or not a.get("auto"):
         return None
     return a["auto"]["score"]
+
+
+# --------------------------------------------------------------------------- head-to-head rating
+
+def _bt(models, games, iters=200):
+    """Bradley-Terry strengths by the MM algorithm. games: [(a, b, score_a)] with score_a in {1, .5, 0}.
+    A light prior (one virtual tie with every opponent met) keeps unbeaten models finite."""
+    wins = {m: 0.0 for m in models}
+    n = {}
+    for a, b, sa in games:
+        wins[a] += sa
+        wins[b] += 1 - sa
+        n[(a, b)] = n.get((a, b), 0) + 1
+        n[(b, a)] = n.get((b, a), 0) + 1
+    for (a, b) in list(n):
+        if a < b:                                     # the prior: +1 tie per pair that met
+            wins[a] += .5; wins[b] += .5
+            n[(a, b)] += 1; n[(b, a)] += 1
+    opp = {m: [(o, c) for (x, o), c in n.items() if x == m] for m in models}
+    p = {m: 1.0 for m in models}
+    for _ in range(iters):
+        new = {}
+        for m in models:
+            den = sum(c / (p[m] + p[o]) for o, c in opp[m])
+            new[m] = wins[m] / den if den else p[m]
+        g = math.exp(sum(math.log(v) for v in new.values() if v > 0) / max(1, len(new)))
+        new = {m: (v / g if v > 0 else 1e-6) for m, v in new.items()}
+        delta = max(abs(new[m] - p[m]) for m in models)
+        p = new
+        if delta < 1e-6:
+            break
+    return {m: 1000 + 400 * math.log10(max(p[m], 1e-6)) for m in models}
+
+
+def pairwise_summary(state, boot=200):
+    """Head-to-head results: Elo-style rating (Bradley-Terry), 95% interval and rank range from a bootstrap
+    over the comparisons, win rates, and the head-to-head matrix."""
+    models = state["config"]["models"]
+    games, first_won, decided, h2h = [], 0, 0, {}
+    for q in state.get("questions") or []:
+        for c in q.get("comparisons") or []:
+            w = c.get("winner")
+            if w is None:
+                continue
+            a, b = c["a"], c["b"]
+            sa = 1.0 if w == a else 0.0 if w == b else 0.5
+            games.append((a, b, sa))
+            for x, y, sx in ((a, b, sa), (b, a, 1 - sa)):
+                h = h2h.setdefault(x, {}).setdefault(y, {"w": 0, "l": 0, "t": 0})
+                h["w" if sx == 1 else "l" if sx == 0 else "t"] += 1
+            if c.get("judge") and w != "tie":
+                decided += 1
+                first_won += w == c.get("first")
+    if not games:
+        return None
+    key = (len(games), tuple(models))
+    cache = state.get("_pairwise_cache")
+    if cache and cache.get("key") == list(key[:1]) + list(key[1]):
+        return cache["summary"]
+    played = [m for m in models if any(m in (a, b) for a, b, _ in games)]
+    elo = _bt(played, games)
+    rnd = random.Random(len(games))                   # stable intervals for the same data
+    samples = {m: [] for m in played}
+    ranks = {m: [] for m in played}
+    for _ in range(boot):
+        res = _bt(played, [games[rnd.randrange(len(games))] for _ in games], iters=60)
+        order = sorted(played, key=lambda m: -res[m])
+        for i, m in enumerate(order):
+            samples[m].append(res[m])
+            ranks[m].append(i + 1)
+
+    def pct(v, q):
+        v = sorted(v)
+        return v[min(len(v) - 1, max(0, int(round(q * (len(v) - 1)))))]
+
+    ratings = []
+    for m in played:
+        rec = {"w": 0, "l": 0, "t": 0}
+        for o in h2h.get(m, {}).values():
+            for k in rec:
+                rec[k] += o[k]
+        g = rec["w"] + rec["l"] + rec["t"]
+        ratings.append({"model": m, "elo": round(elo[m]), "lo": round(pct(samples[m], .025)), "hi": round(pct(samples[m], .975)),
+                        "rank_lo": pct(ranks[m], .025), "rank_hi": pct(ranks[m], .975),
+                        "games": g, "wins": rec["w"], "losses": rec["l"], "ties": rec["t"],
+                        "win_rate": _r(100.0 * (rec["w"] + .5 * rec["t"]) / g, 1) if g else None})
+    ratings.sort(key=lambda x: -x["elo"])
+    summary = {"ratings": ratings, "h2h": h2h, "comparisons": len(games),
+               "ties": sum(1 for _, _, x in games if x == .5),
+               "first_shown_won_pct": _r(100.0 * first_won / decided, 0) if decided else None}
+    state["_pairwise_cache"] = {"key": list(key[:1]) + list(key[1]), "summary": summary}
+    return summary
+
+
+def _mean_ci(vals, boot=400, seed=0):
+    """95% bootstrap interval of a mean (None with fewer than 3 values)."""
+    if len(vals) < 3:
+        return None, None
+    rnd = random.Random(seed + len(vals))
+    means = sorted(sum(vals[rnd.randrange(len(vals))] for _ in vals) / len(vals) for _ in range(boot))
+    return means[int(.025 * (boot - 1))], means[int(.975 * (boot - 1))]
 
 
 def score_run(state):
@@ -203,8 +305,10 @@ def score_run(state):
     board = []
     for m in models:
         g = agg[m]
+        lo, hi = _mean_ci(g["final"], seed=models.index(m))
         board.append({
-            "model": m, "final": _r(_mean(g["final"])), "quality": _r(_mean(g["quality"])),
+            "model": m, "final": _r(_mean(g["final"])), "final_lo": _r(lo), "final_hi": _r(hi),
+            "quality": _r(_mean(g["quality"])),
             "auto": _r(_mean(g["auto"])), "auto_n": len(g["auto"]),
             "judge": _r(_mean(g["judge"])),
             "speed": _r(_mean(g["speed"])), "avg_time_s": _r(_mean(g["times"])),
@@ -222,6 +326,7 @@ def score_run(state):
     state["summary"] = {
         "leaderboard": board, "areas": area_set, "area_board": area_board, "judges": judges,
         "panel": {"mean": _r(G), "sd": _r(S)},
+        "pairwise": pairwise_summary(state),
         "checks": {"questions": len(qs), "with_check": sum(1 for c in checks if c.get("valid") and not c.get("disputed")),
                    "disputed": sum(1 for c in checks if c.get("disputed")),
                    "invalid": sum(1 for c in checks if not c.get("valid"))},

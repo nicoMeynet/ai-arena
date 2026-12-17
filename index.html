@@ -6,74 +6,146 @@
 <title>AI Arena</title>
 <style>
   :root {
-    --bg: #f6f5f1; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a65; --line: #e4e2db;
-    --accent: #2f5fd0; --accent-soft: #e6ecfa; --good: #1f8a4c; --bad: #c0392b; --warn: #b7791f;
+    color-scheme: light dark;
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #161a21; --ink-2: #3a404b; --muted: #697284; --line: #e2e5ea; --line-soft: #eef0f3;
+    --head: #f8f9fb; --hover: #f5f7fb; --tint: 32%;
+    --accent: #2f5fd0; --accent-soft: #e8eefb; --good: #1d8a4f; --bad: #c2372b; --warn: #b7791f;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .04);
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
     --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #151513; --panel: #1e1e1b; --ink: #ecebe6; --muted: #9a988f; --line: #33322e;
-            --accent: #7b9cf0; --accent-soft: #252d43; --good: #4cc282; --bad: #ef7a6c; --warn: #e0b050; }
+    :root { --bg: #0e1014; --panel: #16191f; --ink: #e8eaef; --ink-2: #c3c8d2; --muted: #8c94a4; --line: #272c35; --line-soft: #1f232b;
+            --head: #1a1e25; --hover: #1c2028; --tint: 30%;
+            --accent: #7b9cf0; --accent-soft: #212a40; --good: #4cc282; --bad: #ef7a6c; --warn: #e0b050;
+            --shadow: 0 1px 2px rgba(0, 0, 0, .3); }
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
-  header { padding: 22px 32px 8px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
-  header h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
-  header .sub { color: var(--muted); }
-  main { padding: 8px 32px 60px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; max-width: 1400px; }
-  @media (max-width: 700px) { main { padding: 8px 12px 40px; } header { padding: 16px 12px 6px; } }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; min-width: 0; overflow-x: auto; }
-  .panel h2 { margin: 0 0 12px; font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+  body { margin: 0; font: 14px/1.5 var(--sans); background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  header { padding: 16px 32px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+           background: var(--panel); border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+  header h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -.015em; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  main { padding: 0 32px 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 1400px; }
+  @media (max-width: 700px) { main { padding: 0 12px 40px; } header { padding: 14px 12px; } .panel { padding: 16px 14px; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; min-width: 0; overflow-x: auto; box-shadow: var(--shadow); }
+  .panel h2 { margin: 0 0 14px; font-size: 15px; font-weight: 650; letter-spacing: -.01em; color: var(--ink); }
+  .panel h2 + .panel-sub { margin: -10px 0 16px; }
+  .panel-sub { color: var(--muted); font-size: 12.5px; }
   .row { display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-end; }
-  label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
-  input[type=number] { width: 90px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font: inherit; }
-  input[type=text], select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font: inherit; }
-  button { font: inherit; padding: 7px 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  label.field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 500; color: var(--muted); }
+  input[type=number] { width: 90px; }
+  input[type=number], input[type=text], select { padding: 6px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--ink); font: inherit; }
+  input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button { font: inherit; font-weight: 500; padding: 7px 14px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; transition: background .12s, border-color .12s; }
+  button:hover:not(:disabled) { background: var(--hover); border-color: color-mix(in srgb, var(--muted) 35%, var(--line)); }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, #000); border-color: transparent; }
   button.danger { color: var(--bad); }
   button:disabled { opacity: .5; cursor: default; }
   .models { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-bottom: 14px; }
-  .model { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+  .model { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; transition: border-color .12s, background .12s; }
+  .model:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
   .model.on { border-color: var(--accent); background: var(--accent-soft); }
   .model .meta { color: var(--muted); font-size: 12px; }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-  .chip { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); cursor: pointer; user-select: none; }
+  .chip { padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line); cursor: pointer; user-select: none; font-size: 13px; }
   .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
   .hint { color: var(--muted); font-size: 12px; }
-  .progress { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 8px 0; }
+  .progress { height: 6px; background: var(--line-soft); border-radius: 3px; overflow: hidden; margin: 10px 0; }
   .progress > div { height: 100%; background: var(--accent); transition: width .4s; }
-  .log { font: 12px/1.45 var(--mono); max-height: 180px; overflow: auto; background: var(--bg); border-radius: 6px; padding: 8px 10px; white-space: pre-wrap; color: var(--muted); }
+  .log { font: 12px/1.45 var(--mono); max-height: 180px; overflow: auto; background: var(--bg); border: 1px solid var(--line-soft); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; color: var(--muted); }
   table { border-collapse: collapse; width: 100%; }
   th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
   th { font-size: 12px; color: var(--muted); font-weight: 600; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-  .rank { font-weight: 700; width: 30px; }
-  .bar { position: relative; height: 18px; min-width: 160px; background: var(--bg); border-radius: 4px; }
-  .bar > div { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 4px; }
-  .bar > span { position: absolute; right: 6px; top: 0; font-size: 12px; line-height: 18px; font-weight: 600; }
-  .heat td.hcell { text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; border-radius: 0; }
-  .heat td.best { outline: 2px solid var(--ink); outline-offset: -2px; }
-  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
-  @media (max-width: 1000px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
-  .filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
-  details.q { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; background: var(--panel); }
-  details.q > summary { cursor: pointer; padding: 10px 14px; display: flex; gap: 10px; align-items: baseline; list-style: none; }
+
+  /* ---- data tables (leaderboard, scores per area, judges) */
+  table.dt { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+  .dt th, .dt td { padding: 10px 12px; border-bottom: 1px solid var(--line-soft); }
+  .dt th { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); white-space: nowrap;
+           background: var(--head); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding-top: 8px; padding-bottom: 8px; }
+  .dt th:first-child { border-left: 1px solid var(--line); border-radius: 8px 0 0 8px; }
+  .dt th:last-child { border-right: 1px solid var(--line); border-radius: 0 8px 8px 0; }
+  .dt tr:hover td { background: var(--hover); }
+  .dt tr:last-child td { border-bottom: 0; }
+  .dt td.num { color: var(--ink-2); }
+  .dt .mname { font-weight: 600; color: var(--ink); white-space: nowrap; }
+  .dt .msub { color: var(--muted); font-size: 12px; margin-top: 1px; }
+  .dt .cnt { color: var(--muted); font-size: 11px; margin-left: 3px; }
+  .dt .na { color: var(--muted); }
+  .dt th.sep, .dt td.sep { border-left: 1px solid var(--line-soft); }
+  .rank { width: 36px; padding-right: 0 !important; }
+  .rk { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%;
+        font-size: 12px; font-weight: 700; color: var(--muted); background: var(--line-soft); }
+  .rk.r1 { background: color-mix(in srgb, #d4a72c 26%, var(--panel)); color: color-mix(in srgb, #9a7310 80%, var(--ink)); }
+  .rk.r2 { background: color-mix(in srgb, #9aa3b2 30%, var(--panel)); color: var(--ink-2); }
+  .rk.r3 { background: color-mix(in srgb, #c07a45 26%, var(--panel)); color: color-mix(in srgb, #94531f 80%, var(--ink)); }
+  .meter { display: flex; align-items: center; gap: 10px; min-width: 170px; }
+  .meter .track { flex: 1; height: 6px; background: var(--line-soft); border-radius: 3px; overflow: hidden; }
+  .meter .track > i { display: block; height: 100%; border-radius: 3px; }
+  .meter b { font-size: 15px; font-weight: 700; min-width: 40px; text-align: right; color: var(--ink); }
+  .heat td.hcell { text-align: center; padding: 5px 4px; min-width: 76px; }
+  .heat th.c { text-align: center; }
+  .hchip { display: block; max-width: 120px; margin: 0 auto; padding: 6px 0; border-radius: 6px; font-weight: 600; color: var(--ink); }
+  .hchip.na { color: var(--muted); background: transparent; }
+  .hchip.best { box-shadow: inset 0 0 0 1.5px var(--ink); font-weight: 750; }
+  .heat tr.avg td { background: var(--head); color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); border-bottom: 0; }
+  .heat tr.avg:hover td { background: var(--head); }
+  .scale { display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .scale i { width: 120px; height: 8px; border-radius: 4px;
+             background: linear-gradient(90deg, color-mix(in srgb, hsl(8 62% 50%) var(--tint), var(--panel)), color-mix(in srgb, hsl(68 62% 50%) var(--tint), var(--panel)), color-mix(in srgb, hsl(128 62% 50%) var(--tint), var(--panel))); }
+  .scale .bx { width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .tbl-foot { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  details.method { margin-top: 14px; border-top: 1px solid var(--line-soft); padding-top: 10px; font-size: 12.5px; color: var(--muted); }
+  details.method > summary { cursor: pointer; font-weight: 500; color: var(--ink-2); list-style: none; display: inline-flex; align-items: center; gap: 6px; }
+  details.method > summary::-webkit-details-marker { display: none; }
+  details.method > summary::before { content: "›"; display: inline-block; font-size: 15px; line-height: 1; transition: transform .15s; color: var(--muted); }
+  details.method[open] > summary::before { transform: rotate(90deg); }
+  details.method > div { margin-top: 8px; max-width: 95ch; line-height: 1.6; }
+  details.method b { color: var(--ink-2); font-weight: 600; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+  .grid2 > .full { grid-column: 1 / -1; }
+  .pm { font-size: 11px; color: var(--muted); font-weight: 500; margin-left: 4px; white-space: nowrap; }
+  .subh { margin: 22px 0 10px; font-size: 13.5px; font-weight: 650; color: var(--ink); }
+  .ci { position: relative; height: 22px; min-width: 130px; }
+  .ci .axis { position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed var(--line); }
+  .ci .mid { position: absolute; top: 3px; bottom: 3px; border-left: 1px solid color-mix(in srgb, var(--muted) 50%, transparent); }
+  .ci .rng { position: absolute; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: color-mix(in srgb, var(--accent) 35%, transparent); }
+  .ci .pt { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--panel); }
+  .wlt { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .wlt b { color: var(--ink-2); font-weight: 600; }
+  .tiegrp { font-size: 11px; color: var(--muted); }
+  .cmp { font-size: 12.5px; margin-top: 12px; }
+  .cmp table { width: 100%; }
+  .cmp td { padding: 5px 8px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+  .cmp .win { font-weight: 650; color: var(--good); }
+  @media (max-width: 1180px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+  details.q { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; background: var(--panel); overflow: hidden; }
+  details.q[open] { border-color: color-mix(in srgb, var(--muted) 35%, var(--line)); }
+  details.q > summary { cursor: pointer; padding: 11px 16px; display: flex; gap: 12px; align-items: baseline; list-style: none; }
+  details.q > summary:hover { background: var(--hover); }
+  details.q[open] > summary { border-bottom: 1px solid var(--line-soft); background: var(--head); }
   details.q > summary::-webkit-details-marker { display: none; }
-  .qid { font: 600 12px var(--mono); color: var(--muted); white-space: nowrap; }
-  .tag { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
-  .qtext { flex: 1; }
-  .qscore { font-weight: 700; white-space: nowrap; }
-  .qbody { padding: 0 14px 14px; }
-  .ref { background: var(--bg); border-left: 3px solid var(--good); padding: 8px 12px; border-radius: 4px; margin: 6px 0 12px; white-space: pre-wrap; }
+  .qid { font: 600 11.5px var(--mono); color: var(--muted); white-space: nowrap; }
+  .tag { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+  .qtext { flex: 1; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .qscore { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .qbody { padding: 14px 16px 16px; }
+  .qbody > .hint { font-weight: 600; color: var(--muted); }
+  .ref { background: var(--bg); border-left: 3px solid var(--good); padding: 8px 12px; border-radius: 6px; margin: 6px 0 12px; white-space: pre-wrap; }
   .answer { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; overflow: hidden; }
   .answer.hl { border-color: var(--accent); }
-  .ahead { display: flex; gap: 14px; align-items: center; padding: 8px 12px; background: var(--bg); flex-wrap: wrap; }
+  .ahead { display: flex; gap: 14px; align-items: center; padding: 8px 12px; background: var(--head); border-bottom: 1px solid var(--line-soft); flex-wrap: wrap; }
   .ahead b { flex: 1; }
   .atext { padding: 10px 12px; white-space: pre-wrap; font-size: 13.5px; max-height: 420px; overflow: auto; }
-  .judges { padding: 6px 12px 10px; display: grid; gap: 3px; font-size: 12.5px; border-top: 1px dashed var(--line); }
+  .judges { padding: 8px 12px 10px; display: grid; gap: 4px; font-size: 12.5px; border-top: 1px solid var(--line-soft); }
   .judges .j { display: grid; grid-template-columns: 180px 40px 1fr; gap: 8px; }
   .judges .j span:first-child { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pill { font-weight: 700; padding: 1px 8px; border-radius: 999px; color: #fff; font-size: 12px; }
+  .pill { font-weight: 700; padding: 1px 9px; border-radius: 999px; color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; }
   .status { font-weight: 600; }
   .empty { color: var(--muted); padding: 20px 0; text-align: center; }
   code { font-family: var(--mono); }
@@ -89,7 +161,9 @@
   .checkbox pre { margin: 6px 0 0; font: 12px/1.45 var(--mono); white-space: pre-wrap; }
   .fails { padding: 4px 12px 8px; font: 12px/1.45 var(--mono); color: var(--bad); border-top: 1px dashed var(--line); }
   .judges .j { grid-template-columns: 180px 92px 64px 1fr !important; }
-  .wbar { display: inline-block; width: 60px; height: 6px; background: var(--line); border-radius: 3px; vertical-align: middle; margin-right: 6px; position: relative; overflow: hidden; }
+  .wbar { display: inline-block; width: 72px; height: 6px; background: var(--line-soft); border-radius: 3px; vertical-align: middle; margin-right: 8px; position: relative; overflow: hidden; }
+  .wcell { white-space: nowrap; }
+  .wcell b { font-weight: 600; }
   .wbar > i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
   .cell sup { font-size: 9px; margin-left: 1px; }
 
@@ -141,11 +215,12 @@
       --grid: #303030; --axis: #474747; --tick: #9c9c9c;
     }
   }
-  .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+  .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
   .chart-head h2 { margin: 0; }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
   .seg button { border: 0; border-radius: 0; padding: 5px 12px; background: transparent; color: var(--muted); }
   .seg button.on { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+  .seg button + button { border-left: 1px solid var(--line); }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 4px 0 10px; font-size: 12.5px; color: var(--ink); }
   .legend span { display: inline-flex; align-items: center; gap: 6px; cursor: default; }
   .legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
@@ -230,6 +305,8 @@
       <label class="field">Questions per round<input type="number" id="qpr" min="1" max="20" value="3"></label>
       <label class="chk" title="Model-written Python runs in a macOS sandbox: no network access, no file writes outside a temporary folder, time-limited.">
         <input type="checkbox" id="runCode" checked> Run coding tests <span class="hint">(sandboxed)</span></label>
+      <label class="chk" title="Each pair of answers to a question is shown to two other models, in opposite orders, who pick the better one. Gives a rating that separates models much better than scores out of 10.">
+        <input type="checkbox" id="pairwise" checked> Head-to-head comparisons</label>
       <label class="field">Reference check
         <select id="refereeSel">
           <option value="local" selected>Other local models</option>
@@ -284,7 +361,7 @@
     <div id="telemetry" aria-live="off"></div>
     <div class="hint" id="netHint" style="margin-top:6px">Each node is a model (size = model size, number inside = interactions it took part in).
       Arrows point from the model doing the work to the model whose work it concerns: questions go from the question master to the contestants,
-      answers back to the question master, judgements to the model judged. Line width = number of interactions; brightness = tokens per interaction (complexity).
+      answers back to the question master, judgements to the model judged, comparisons to both models compared. Line width = number of interactions; brightness = tokens per interaction (complexity).
       Hover a node or a link for details.</div>
     <div id="lanesView" hidden>
     <div class="flow-legend">
@@ -302,42 +379,72 @@
   </section>
 
   <div class="grid2" id="results" hidden>
-    <section class="panel">
+    <section class="panel full">
       <h2>Global leaderboard</h2>
-      <table id="board"></table>
-      <div class="hint" style="margin-top:8px">Final = (1 − speed weight) × quality + speed weight × speed. Quality mixes the auto-check and the judges (see Scoring settings). Auto-check = average objective score on answers that could be checked (count in brackets). Judges = bias-corrected judge score. Speed = 10 × (fastest time ÷ this model’s time) for each question, so the fastest answer gets 10 and one twice as slow gets 5 (model loading time excluded).</div>
+      <div class="panel-sub">Final score out of 10, models ranked best first.</div>
+      <table id="board" class="dt"></table>
+      <details class="method"><summary>How the scores are calculated</summary><div>
+        <b>Final</b> = (1 − speed weight) × quality + speed weight × speed. <b>Quality</b> mixes the auto-check and the judges (see Scoring settings).
+        <b>Auto-check</b> = average objective score on answers that could be checked (count in small type). <b>Judges</b> = bias-corrected judge score.
+        <b>Speed</b> = 10 × (fastest time ÷ this model’s time) for each question, so the fastest answer gets 10 and one twice as slow gets 5 (model loading time excluded).
+        <b>±</b> = half the 95% interval of the final score, from resampling the model’s answers: when two models’ intervals overlap, the gap between them may be chance.
+      </div></details>
+    </section>
+    <section class="panel full" id="pairPanel" hidden>
+      <h2>Head-to-head rating</h2>
+      <div class="panel-sub" id="pairSub"></div>
+      <table id="pairTbl" class="dt"></table>
+      <h3 class="subh">Who beats whom</h3>
+      <div class="panel-sub" style="margin:-4px 0 10px">Share of comparisons the row model won against the column model (ties count half; small number = comparisons).
+        “–” = the two never answered the same question, since a model doesn’t answer in the round where it is question master.</div>
+      <table id="h2hTbl" class="dt heat"></table>
+      <details class="method"><summary>How the rating works</summary><div>
+        For every question, each pair of answers is shown to two other models, once in each order, and each picks the better answer
+        (or a tie). Comparing is much easier for a small model than giving a score out of 10, so this separates models better.
+        The <b>rating</b> is a Bradley–Terry model on these results, on the Elo scale (average 1000; +100 ≈ wins 64% against the other).
+        The <b>95% interval</b> and the <b>possible ranks</b> come from re-computing the rating on 200 resamples of the comparisons:
+        models whose rank ranges overlap are not reliably different yet — more questions narrow the ranges.
+        <span id="pairBias"></span>
+      </div></details>
     </section>
     <section class="panel">
       <h2>Score per model and area</h2>
-      <table id="heat" class="heat"></table>
-      <div class="hint" style="margin-top:8px">The outlined cell is the best model in that area.</div>
+      <div class="panel-sub">Final score out of 10 in each area.</div>
+      <table id="heat" class="dt heat"></table>
+      <div class="tbl-foot">
+        <span class="scale"><span>0</span><i></i><span>10</span></span>
+        <span class="scale"><span class="bx"></span>best model in that area</span>
+      </div>
+    </section>
+
+    <section class="panel viz-root" id="chartPanel" hidden>
+      <div class="chart-head">
+        <h2>Area scores compared</h2>
+        <div class="seg" id="groupBy">
+          <button data-g="area" class="on">Group by area</button>
+          <button data-g="model">Group by model</button>
+        </div>
+      </div>
+      <div class="legend" id="legend"></div>
+      <div id="chart"></div>
+      <div class="tip" id="tip" hidden></div>
+      <div class="panel-sub" style="margin-top:8px">Final score (0–10) per area. Each model keeps the same color in every view; hover a bar for details. The exact numbers are in the table.</div>
+    </section>
+
+    <section class="panel full" id="judgesPanel" hidden>
+      <h2>Judges</h2>
+      <div class="panel-sub">How each model scored the others, sorted by weight.</div>
+      <table id="judgesTbl" class="dt"></table>
+      <details class="method"><summary>What the columns mean</summary><div>
+        <b>Leniency</b>: average raw score the model gave as a judge (panel average <span id="panelMean"></span>).
+        <b>Spread</b>: how much its scores vary. <b>Agreement</b>: correlation (−1 to 1) between its scores and the auto-check results or, where there is none, the other judges’ average.
+        <b>Matches checks</b>: how often it gave ≥ 5 to answers that passed the auto-check and &lt; 5 to those that failed.
+        <b>Weight</b>: its say in the judge score (pulled towards 1 while there is little evidence).
+        Numbers in small type are the counts the figure is based on.
+      </div></details>
     </section>
   </div>
 
-  <section class="panel" id="judgesPanel" hidden>
-    <h2>Judges</h2>
-    <table id="judgesTbl"></table>
-    <div class="hint" style="margin-top:8px">
-      <b>Leniency</b>: average raw score the model gave as a judge (panel average <span id="panelMean"></span>).
-      <b>Spread</b>: how much its scores vary. <b>Agreement</b>: correlation (−1 to 1) between its scores and the auto-check results or, where there is none, the other judges’ average.
-      <b>Matches checks</b>: how often it gave ≥ 5 to answers that passed the auto-check and &lt; 5 to those that failed.
-      <b>Weight</b>: its say in the judge score (pulled towards 1 while there is little evidence).
-    </div>
-  </section>
-
-  <section class="panel viz-root" id="chartPanel" hidden>
-    <div class="chart-head">
-      <h2>Scores per model and area</h2>
-      <div class="seg" id="groupBy">
-        <button data-g="area" class="on">Group by area</button>
-        <button data-g="model">Group by model</button>
-      </div>
-    </div>
-    <div class="legend" id="legend"></div>
-    <div id="chart"></div>
-    <div class="tip" id="tip" hidden></div>
-    <div class="hint" style="margin-top:6px">Final score (0–10) per area. Each model keeps the same color in every view; hover a bar for details. The exact numbers are in the table above.</div>
-  </section>
 
   <section class="panel" id="qaPanel" hidden>
     <h2>Questions &amp; answers</h2>
@@ -365,6 +472,12 @@ function scoreColor(v) {
   const t = Math.max(0, Math.min(1, v / 10));
   const hue = 8 + t * 120;          // red → green
   return `hsl(${hue} 55% 45%)`;
+}
+// soft background tint on the same red → green scale, for table cells that keep ink-colored text
+function scoreTint(v) {
+  if (v == null) return "transparent";
+  const hue = 8 + Math.max(0, Math.min(1, v / 10)) * 120;
+  return `color-mix(in srgb, hsl(${hue} 62% 50%) var(--tint), var(--panel))`;
 }
 const fmt = (v, d = 1) => v == null ? "–" : Number(v).toFixed(d);
 
@@ -410,9 +523,11 @@ function estimate() {
   const n = selected.length, R = +$("#rounds").value || 1, Q = +$("#qpr").value || 1;
   if (n < 2) { $("#estimate").textContent = "Select at least 2 models."; return; }
   const answers = R * Q * (n - 1), judges = R * Q * (n - 1) * (n - 1);
-  $("#estimate").textContent = `${R * Q} questions · ${answers} answers · ${judges} judgements · ${R + answers + judges} model calls in total${{ claude: ", plus 1 Claude call per auto-checked question" + refereeCostHint(), local: ", plus 1–2 per auto-checked question to verify references", off: "" }[$("#refereeSel") ? $("#refereeSel").value : "off"]}`;
+  const duels = $("#pairwise") && $("#pairwise").checked ? R * Q * ((n - 1) * (n - 2) / 2) * Math.max(0, Math.min(2, n - 2)) : 0;
+  $("#estimate").textContent = `${R * Q} questions · ${answers} answers · ${judges} judgements${duels ? ` · ${duels} comparisons` : ""} · ${R + answers + judges + duels} model calls in total${{ claude: ", plus 1 Claude call per auto-checked question" + refereeCostHint(), local: ", plus 1–2 per auto-checked question to verify references", off: "" }[$("#refereeSel") ? $("#refereeSel").value : "off"]}`;
 }
 ["#rounds", "#qpr"].forEach(s => $(s).oninput = estimate);
+$("#pairwise").onchange = estimate;
 // ---------------------------------------------------------------- Claude referee status
 let refereeModels = [];
 // rough cost of one referee call: ~500 input + ~2,000 output tokens (reasoning included)
@@ -489,11 +604,11 @@ function renderJudges() {
   $("#panelMean").textContent = fmt(s.panel && s.panel.mean);
   const js = s.judges.slice().sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0));
   $("#judgesTbl").innerHTML = `<tr><th>Judge</th><th class="num">Scores given</th><th class="num">Leniency</th><th class="num">Spread</th><th class="num">Agreement</th><th class="num">Matches checks</th><th>Weight</th></tr>` +
-    js.map(j => `<tr><td><b>${esc(j.model)}</b></td><td class="num">${j.n}</td>
+    js.map(j => `<tr><td><div class="mname">${esc(j.model)}</div></td><td class="num">${j.n}</td>
       <td class="num">${fmt(j.leniency)}</td><td class="num">${fmt(j.spread)}</td>
-      <td class="num">${j.agreement == null ? "–" : (j.agreement > 0 ? "+" : "") + fmt(j.agreement, 2)} <span class="hint">(${j.agreement_n})</span></td>
-      <td class="num">${j.check_agreement == null ? "–" : j.check_agreement + "%"} <span class="hint">${j.check_n ? "(" + j.check_n + ")" : ""}</span></td>
-      <td style="white-space:nowrap"><span class="wbar"><i style="width:${(j.weight ?? 1) * 100}%"></i></span>${fmt(j.weight, 2)}</td></tr>`).join("");
+      <td class="num">${j.agreement == null ? `<span class="na">–</span>` : (j.agreement > 0 ? "+" : "") + fmt(j.agreement, 2)}<span class="cnt">(${j.agreement_n})</span></td>
+      <td class="num">${j.check_agreement == null ? `<span class="na">–</span>` : j.check_agreement + "%"}${j.check_n ? `<span class="cnt">(${j.check_n})</span>` : ""}</td>
+      <td class="wcell"><span class="wbar"><i style="width:${(j.weight ?? 1) * 100}%"></i></span><b>${fmt(j.weight, 2)}</b></td></tr>`).join("");
   const c = s.checks;
   $("#checkSummary").textContent = c ? `${c.with_check} of ${c.questions} questions auto-checked${c.disputed ? ` · ${c.disputed} disputed` : ""}${c.invalid ? ` · ${c.invalid} check${c.invalid > 1 ? "s" : ""} disabled` : ""}` : "";
 }
@@ -526,7 +641,7 @@ $("#startBtn").onclick = async () => {
   if (!activeAreas.size) return alert("Select at least one area");
   const body = { models: selected, areas: areas.filter(a => activeAreas.has(a)),
     rounds: +$("#rounds").value, questions_per_round: +$("#qpr").value,
-    run_code: $("#runCode").checked, referee: $("#refereeSel").value, referee_model: $("#refModelSel").value,
+    run_code: $("#runCode").checked, pairwise: $("#pairwise").checked, referee: $("#refereeSel").value, referee_model: $("#refModelSel").value,
     scoring: currentScoring() };
   const r = await fetch("/api/start", { method: "POST", headers: JSON_HDR, body: JSON.stringify(body) }).then(r => r.json());
   if (r.error) return alert(r.error);
@@ -660,6 +775,42 @@ $("#libSearch").oninput = () => renderLibrary();
 $("#libFits").onchange = () => renderLibrary();
 pollPulls();     // show downloads already in progress after a reload
 
+
+// ---------------------------------------------------------------- head-to-head rating
+function renderPairwise() {
+  const pw = state.summary && state.summary.pairwise;
+  $("#pairPanel").hidden = !pw;
+  if (!pw) return;
+  const R = pw.ratings, lo = Math.min(...R.map(r => r.lo)), hi = Math.max(...R.map(r => r.hi));
+  const pad = Math.max(10, (hi - lo) * 0.06), x0 = lo - pad, x1 = hi + pad, X = v => (100 * (v - x0) / (x1 - x0)).toFixed(2) + "%";
+  $("#pairSub").textContent = `Rating from ${pw.comparisons} head-to-head comparisons (${pw.ties} tie${pw.ties === 1 ? "" : "s"}). Dot = rating, bar = 95% interval; average model = 1000.`;
+  $("#pairTbl").innerHTML = `<tr><th class="rank">#</th><th>Model</th><th>Rating</th><th class="num">Interval</th><th class="num" title="Ranks the model could hold, given the uncertainty; a range means it is not yet reliably separated from its neighbours">Ranks</th><th class="num sep">Win rate</th><th class="num">Won · tied · lost</th></tr>` +
+    R.map((r, i) => {
+      const sure = r.rank_lo === r.rank_hi;
+      return `<tr>
+      <td class="rank"><span class="rk ${i < 3 ? "r" + (i + 1) : ""}">${i + 1}</span></td>
+      <td><div class="mname">${esc(r.model)}</div><div class="msub">${r.games} comparisons</div></td>
+      <td><div class="ci" title="${r.elo} (95% interval ${r.lo}–${r.hi})"><span class="axis"></span>
+        ${x0 < 1000 && x1 > 1000 ? `<span class="mid" style="left:${X(1000)}" title="average = 1000"></span>` : ""}
+        <span class="rng" style="left:${X(r.lo)};width:calc(${X(r.hi)} - ${X(r.lo)})"></span><span class="pt" style="left:${X(r.elo)}"></span></div></td>
+      <td class="num"><b style="color:var(--ink)">${r.elo}</b> <span class="cnt">${r.lo}–${r.hi}</span></td>
+      <td class="num" ${sure ? "" : `title="Not yet reliably separated from the models it overlaps with"`}>${sure ? `<b style="color:var(--ink)">${r.rank_lo}</b>` : `${r.rank_lo}–${r.rank_hi}`}</td>
+      <td class="num sep">${r.win_rate == null ? "–" : r.win_rate.toFixed(0) + "%"}</td>
+      <td class="num wlt"><b>${r.wins}</b> · ${r.ties} · ${r.losses}</td></tr>`;
+    }).join("");
+  const ms = R.map(r => r.model);
+  $("#h2hTbl").innerHTML = `<tr><th>Winner ↓ vs →</th>${ms.map(m => `<th class="c" title="${esc(m)}">${esc(m.length > 14 ? m.slice(0, 13) + "…" : m)}</th>`).join("")}</tr>` +
+    ms.map(a => `<tr><td class="mname">${esc(a)}</td>${ms.map(b => {
+      if (a === b) return `<td class="hcell"><span class="hchip na">·</span></td>`;
+      const h = (pw.h2h[a] || {})[b];
+      if (!h) return `<td class="hcell"><span class="hchip na">–</span></td>`;
+      const n = h.w + h.l + h.t, pct = 100 * (h.w + .5 * h.t) / n;
+      return `<td class="hcell"><span class="hchip" style="background:${scoreTint(pct / 10)}" title="${esc(a)} vs ${esc(b)}: won ${h.w}, tied ${h.t}, lost ${h.l}">${pct.toFixed(0)}%<span class="cnt">${n}</span></span></td>`;
+    }).join("")}</tr>`).join("");
+  $("#pairBias").textContent = pw.first_shown_won_pct == null ? "" :
+    ` Position check: the answer shown first won ${pw.first_shown_won_pct}% of the decided comparisons (50% = no order bias; showing each pair in both orders cancels it).`;
+}
+
 // ---------------------------------------------------------------- render
 function render() {
   if (!state) return;
@@ -672,7 +823,7 @@ function render() {
   const log = $("#log"); const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 5;
   log.textContent = state.log.join("\n"); if (atBottom) log.scrollTop = log.scrollHeight;
   syncScoringUI(); renderTiming(); renderFlow(); netUpdate(); renderTelemetry();
-  renderBoard(); renderHeat(); renderChart(); renderQA();
+  renderBoard(); renderPairwise(); renderHeat(); renderChart(); renderQA();
 }
 
 
@@ -682,9 +833,10 @@ const NET_KINDS = {
   verify:   { label: "Reference checks", color: "#00a888", glow: "#2ff0c8" },
   answer:   { label: "Answers", color: "#338ced", glow: "#6cb8ff" },
   judge:    { label: "Judgements", color: "#e24d8b", glow: "#ff7ab5" },
+  compare:  { label: "Comparisons", color: "#9887ef", glow: "#c2b6ff" },
 };
-const NET_PHASE_KIND = { questions: "question", verify: "verify", answer: "answer", judge: "judge", check: "answer" };
-const NET_VERB = { questions: "writing questions", verify: "verifying", answer: "answering", judge: "judging", check: "tests" };
+const NET_PHASE_KIND = { questions: "question", verify: "verify", answer: "answer", judge: "judge", check: "answer", compare: "compare" };
+const NET_VERB = { questions: "writing questions", verify: "verifying", answer: "answering", judge: "judging", check: "tests", compare: "comparing" };
 const NET_REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace", SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 const fmtTok = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + "k" : String(Math.round(n || 0));
@@ -712,6 +864,11 @@ function netEvents(st) {
       const g = (a.judgements || {})[j]; if (!g) continue;
       ev.push({ key: `j|${q.id}|${am}|${j}`, kind: "judge", src: j, dst: am, tok: g.tokens || 0, sec: g.seconds, qid: q.id });
     }
+    for (const q of qs) (q.comparisons || []).forEach((c, i) => {
+      if (!c.judge) return;
+      for (const m of [c.a, c.b])
+        ev.push({ key: `c|${q.id}|${i}|${m}`, kind: "compare", src: c.judge, dst: m, tok: (c.tokens || 0) / 2, sec: c.seconds, qid: q.id });
+    });
   }
   return ev;
 }
@@ -738,7 +895,7 @@ function netLayout() {
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + "px";
   }
-  const top = 122, bottom = 92;            // HUD + labels above the top node / node labels + legend below
+  const top = 122, bottom = 112;            // HUD + labels above the top node / node labels + legend below
   Object.assign(net, { W, H, dpr, cx: W / 2, cy: (top + H - bottom) / 2, rx: Math.max(120, W * 0.36), ry: Math.max(90, (H - bottom - top) / 2) });
   const models = state.config.models, n = models.length;
   const size = m => ((state.model_info || {})[m] || {}).size_gb || 4, maxS = Math.max(1, ...models.map(size));
@@ -810,6 +967,7 @@ function netCurrentLinks() {
   const master = q ? q.author : ((state.rounds_info || {})[c.round] || {}).master;
   if (c.phase === "questions") return state.config.models.filter(m => m !== c.model).map(m => ({ src: c.model, dst: m, kind }));
   if (c.phase === "judge") return [{ src: c.model, dst: c.target, kind }];
+  if (c.phase === "compare") return [{ src: c.model, dst: c.target, kind }, { src: c.model, dst: c.target2, kind }];
   if (c.phase === "check") return [];
   return [{ src: c.model, dst: master, kind }];
 }
@@ -1285,28 +1443,30 @@ function openQuestion(id) {
 function renderBoard() {
   const s = state.summary; if (!s) return;
   $("#results").hidden = false;
-  $("#board").innerHTML = `<tr><th></th><th>Model</th><th>Final</th><th class="num">Quality</th><th class="num" title="Average auto-check score (number of checked answers)">Auto-check</th><th class="num">Judges</th><th class="num">Speed</th><th class="num">Avg time</th><th class="num">Answers</th></tr>` +
+  $("#board").innerHTML = `<tr><th class="rank">#</th><th>Model</th><th>Final score</th><th class="num sep">Quality</th><th class="num" title="Average auto-check score (number of checked answers)">Auto-check</th><th class="num">Judges</th><th class="num">Speed</th><th class="num sep">Avg time</th><th class="num">Answers</th></tr>` +
     s.leaderboard.map((b, i) => `<tr>
-      <td class="rank">${b.final == null ? "" : i + 1}</td>
-      <td><b>${esc(b.model)}</b><div class="hint">${b.asked} questions asked</div></td>
-      <td><div class="bar"><div style="width:${(b.final || 0) * 10}%;background:${scoreColor(b.final)}"></div><span>${fmt(b.final, 2)}</span></div></td>
-      <td class="num">${fmt(b.quality)}</td>
-      <td class="num">${b.auto_n ? fmt(b.auto) + ` <span class="hint">(${b.auto_n})</span>` : "–"}</td>
+      <td class="rank">${b.final == null ? "" : `<span class="rk ${i < 3 ? "r" + (i + 1) : ""}">${i + 1}</span>`}</td>
+      <td><div class="mname">${esc(b.model)}</div><div class="msub">${b.asked} question${b.asked === 1 ? "" : "s"} asked</div></td>
+      <td><div class="meter"><div class="track"><i style="width:${(b.final || 0) * 10}%;background:${scoreColor(b.final)}"></i></div><b>${fmt(b.final, 2)}</b>${b.final_lo != null ? `<span class="pm" title="95% interval: ${fmt(b.final_lo, 2)} – ${fmt(b.final_hi, 2)}">±${fmt((b.final_hi - b.final_lo) / 2, 1)}</span>` : ""}</div></td>
+      <td class="num sep">${fmt(b.quality)}</td>
+      <td class="num">${b.auto_n ? fmt(b.auto) + `<span class="cnt" title="answers checked">(${b.auto_n})</span>` : `<span class="na">–</span>`}</td>
       <td class="num">${fmt(b.judge)}</td><td class="num">${fmt(b.speed)}</td>
-      <td class="num">${b.avg_time_s == null ? "–" : fmt(b.avg_time_s) + " s"}</td>
+      <td class="num sep">${b.avg_time_s == null ? `<span class="na">–</span>` : fmt(b.avg_time_s) + " s"}</td>
       <td class="num">${b.answered}</td></tr>`).join("");
   renderJudges();
 }
 
 function renderHeat() {
   const s = state.summary; if (!s || !s.areas.length) return;
-  const head = `<tr><th>Model</th>${s.areas.map(a => `<th style="text-align:center">${esc(a)}</th>`).join("")}<th class="num">Global</th></tr>`;
-  const rows = s.leaderboard.map(b => `<tr><td><b>${esc(b.model)}</b></td>` +
+  const head = `<tr><th>Model</th>${s.areas.map(a => `<th class="c">${esc(a)}</th>`).join("")}<th class="num sep">Global</th></tr>`;
+  const rows = s.leaderboard.map(b => `<tr><td><div class="mname">${esc(b.model)}</div></td>` +
     s.areas.map(a => {
       const v = b.areas[a]; const best = s.area_board[a] && s.area_board[a].best === b.model;
-      return `<td class="hcell ${best ? "best" : ""}" style="background:${scoreColor(v)};color:${v == null ? "var(--muted)" : "#fff"}">${fmt(v)}</td>`;
-    }).join("") + `<td class="num"><b>${fmt(b.final, 2)}</b></td></tr>`).join("");
-  const avgRow = `<tr><td class="hint">Area average</td>${s.areas.map(a => `<td class="hcell hint">${fmt(s.area_board[a] && s.area_board[a].avg)}</td>`).join("")}<td></td></tr>`;
+      return v == null ? `<td class="hcell"><span class="hchip na">–</span></td>`
+        : `<td class="hcell"><span class="hchip ${best ? "best" : ""}" ${best ? `title="Best model in ${esc(a)}"` : ""}
+             style="background:${scoreTint(v)}">${fmt(v)}</span></td>`;
+    }).join("") + `<td class="num sep"><b>${fmt(b.final, 2)}</b></td></tr>`).join("");
+  const avgRow = `<tr class="avg"><td>Area average</td>${s.areas.map(a => `<td class="hcell">${fmt(s.area_board[a] && s.area_board[a].avg)}</td>`).join("")}<td class="sep"></td></tr>`;
   $("#heat").innerHTML = head + rows + avgRow;
 }
 
@@ -1465,6 +1625,13 @@ function renderQA() {
         ${checkBox(chk)}
         <div class="hint" style="margin-bottom:6px">Answers (${answers.length}), best first</div>
         ${ansHtml}
+        ${(q.comparisons || []).length ? `<div class="cmp"><div class="hint" style="margin-bottom:4px">Head-to-head (${q.comparisons.length})</div><table>
+          ${q.comparisons.map(c => {
+            const nm = m => `<span class="${c.winner === m ? "win" : ""}">${esc(m)}</span>`;
+            const res = c.winner == null ? `<span class="na">no verdict</span>` : c.winner === "tie" ? "tie" : `${esc(c.winner)} wins`;
+            return `<tr><td style="white-space:nowrap">${nm(c.first)} vs ${nm(c.first === c.a ? c.b : c.a)}</td>
+              <td style="white-space:nowrap">${res}</td><td class="hint">${c.judge ? "judge " + esc(c.judge) + " · " : ""}${esc(c.reason || "")}</td></tr>`;
+          }).join("")}</table></div>` : ""}
       </div></details>`;
   }).join("") : `<div class="empty">No questions match the filters.</div>`;
   document.querySelectorAll("details.q").forEach(d => d.ontoggle = () => d.open ? openQ.add(d.dataset.id) : openQ.delete(d.dataset.id));
