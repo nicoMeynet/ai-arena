@@ -29,7 +29,7 @@ answer time as a criterion, and shown live in a web page.
   possible-rank ranges separates models whose scores out of 10 are close.
 - **Reference check**: before answering starts, each check's reference answer is verified by other
   models — or by Claude as referee (Opus 5.5, Sonnet 5.5 or Haiku 5.5, via the Anthropic API), which
-  can also correct a wrong reference. Local models are the default; Claude is opt-in.
+  can also correct a wrong reference. Claude is the default; other local models (free) or no check can be chosen instead.
 - **Judge-bias correction**: judges' scores are normalized (harsh vs. generous judges) and weighted by
   how well each judge agrees with the automatic checks (not with the other judges, so weaker
   judges cannot out-vote a stronger one).

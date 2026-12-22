@@ -313,8 +313,8 @@
         <input type="checkbox" id="thinking" checked> Let thinking models reason</label>
       <label class="field">Reference check
         <select id="refereeSel">
-          <option value="local" selected>Other local models</option>
-          <option value="claude">Claude (referee, external, paid)</option>
+          <option value="local">Other local models</option>
+          <option value="claude" selected>Claude (referee, external, paid)</option>
           <option value="off">Off</option>
         </select></label>
       <label class="field" id="refModelField">Referee model
@@ -547,7 +547,7 @@ function renderRefModels() {
   const sel = $("#refModelSel"), cur = sel.value;
   sel.innerHTML = refereeModels.map(m => `<option value="${esc(m.id)}">${esc(m.label)} — $${m.in} / $${m.out} per M tokens · ${esc(m.hint)}</option>`).join("");
   if (refereeModels.some(m => m.id === cur)) sel.value = cur;
-  const claude = $("#refereeSel").value === "claude";   // Claude is opt-in: local models are the default
+  const claude = $("#refereeSel").value === "claude";   // Claude is the default referee; local models or off on request
   $("#refModelField").style.display = claude ? "" : "none";
   $("#refereeStatus").style.display = claude ? "" : "none";
 }
