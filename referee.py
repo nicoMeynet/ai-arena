@@ -13,6 +13,9 @@ import time
 MODELS = {
     "claude-opus-5-5": {"label": "Claude Opus 5.5", "in": 4.00, "out": 20.00,
                         "hint": "most reliable", "fallbacks": "default"},
+    # Sonnet 5.6 always thinks (adaptive, default effort medium; we send high): thinking counts toward max_tokens
+    "claude-sonnet-5-6": {"label": "Claude Sonnet 5.6", "in": 2.00, "out": 10.00,
+                          "hint": "newest Sonnet, same price as 5.5", "fallbacks": "default"},
     "claude-sonnet-5-5": {"label": "Claude Sonnet 5.5", "in": 2.00, "out": 10.00,
                           "hint": "about half the cost", "fallbacks": "default"},
     # Haiku 5.5 has no server-side fallback on refusals, so none is requested for it
